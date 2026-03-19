@@ -1,0 +1,172 @@
+version: '3.9'
+
+# ╔══════════════════════════════════════════════════════════════╗
+# ║   Cloud IDE Pro v5 — Stack Docker Complet                   ║
+# ║   Parrot OS / Podman                                        ║
+# ║                                                              ║
+# ║   DÉMARRER :  sudo docker-compose up -d                    ║
+# ║   ARRÊTER  :  sudo docker-compose down                     ║
+# ║   LOGS     :  sudo docker-compose logs -f api              ║
+# ║                                                              ║
+# ║   URLs :                                                    ║
+# ║     http://localhost       → via Nginx                      ║
+# ║     http://localhost:3000  → API directe                    ║
+# ╚══════════════════════════════════════════════════════════════╝
+
+services:
+
+  # ─── Nginx — Reverse Proxy + Statique ──────────────────────
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: cloudide-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - .:/var/www/cloudide:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+    networks:
+      - cloudide-net
+
+  # ─── API Node.js — Backend principal ───────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    container_name: cloudide-api
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - PYTHON_URL=http://runner-python:4001
+      - PHP_URL=http://runner-php:4002
+      - JAVA_URL=http://runner-java:4003
+      - GO_URL=http://runner-go:4004
+      - RUBY_URL=http://runner-ruby:4005
+      - BASH_URL=http://runner-bash:4006
+      - GITHUB_CLIENT_ID=${GITHUB_CLIENT_ID:-}
+      - GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET:-}
+    depends_on:
+      - runner-python
+      - runner-php
+      - runner-go
+      - runner-ruby
+      - runner-bash
+    restart: unless-stopped
+    networks:
+      - cloudide-net
+
+  # ─── Runner Python 3.12 ─────────────────────────────────────
+  runner-python:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.python
+    container_name: cloudide-python
+    ports:
+      - "4001:4001"
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    mem_limit: 128m
+    cpus: '0.5'
+    restart: unless-stopped
+    networks:
+      - cloudide-net
+
+  # ─── Runner PHP 8.2 ──────────────────────────────────────────
+  runner-php:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.php
+    container_name: cloudide-php
+    ports:
+      - "4002:4002"
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    mem_limit: 128m
+    cpus: '0.5'
+    restart: unless-stopped
+    networks:
+      - cloudide-net
+
+  # ─── Runner Java 21 ──────────────────────────────────────────
+  runner-java:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.java
+    container_name: cloudide-java
+    ports:
+      - "4003:4003"
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=128m,nosuid
+    mem_limit: 384m
+    cpus: '0.75'
+    restart: unless-stopped
+    networks:
+      - cloudide-net
+
+  # ─── Runner Go 1.22 ──────────────────────────────────────────
+  runner-go:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.go
+    container_name: cloudide-go
+    ports:
+      - "4004:4004"
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=128m,nosuid
+    mem_limit: 256m
+    cpus: '0.5'
+    restart: unless-stopped
+    networks:
+      - cloudide-net
+
+  # ─── Runner Ruby 3.3 ─────────────────────────────────────────
+  runner-ruby:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.ruby
+    container_name: cloudide-ruby
+    ports:
+      - "4005:4005"
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    mem_limit: 128m
+    cpus: '0.5'
+    restart: unless-stopped
+    networks:
+      - cloudide-net
+
+  # ─── Runner Bash ─────────────────────────────────────────────
+  runner-bash:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.bash
+    container_name: cloudide-bash
+    ports:
+      - "4006:4006"
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid
+    mem_limit: 64m
+    cpus: '0.25'
+    restart: unless-stopped
+    networks:
+      - cloudide-net
+
+networks:
+  cloudide-net:
+    driver: bridge

@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cloud coding</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.23.4/ace.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.23.4/ext-language_tools.js"></script>
+<style>
+:root{
+  --bg:#1e1e1e;--bg2:#252526;--bg3:#2d2d30;--bg4:#3e3e42;
+  --accent:#007acc;--accent2:#0098ff;--green:#4ec9b0;
+  --red:#f44747;--yellow:#dcdcaa;--purple:#c586c0;
+  --text:#d4d4d4;--muted:#858585;--border:#3e3e42;
+  --r:4px;--mono:'Cascadia Code','Fira Code',Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+/* topbar */
+#topbar{background:var(--bg3);height:36px;display:flex;align-items:center;padding:0 10px;gap:5px;border-bottom:1px solid var(--border);flex-shrink:0}
+.logo{font-weight:800;font-size:13px;color:var(--accent2);margin-right:5px;white-space:nowrap}
+.tbtn{background:transparent;border:1px solid transparent;color:var(--text);padding:3px 9px;border-radius:var(--r);cursor:pointer;font-size:12px;display:flex;align-items:center;gap:4px;transition:all .15s;white-space:nowrap;text-decoration:none}
+.tbtn:hover{background:var(--bg4);border-color:var(--border)}
+.tbtn.run{background:var(--accent);color:#fff;border-color:var(--accent)}.tbtn.run:hover{background:var(--accent2)}
+.tsep{width:1px;height:18px;background:var(--border);margin:0 2px}
+#sb{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:11px;color:var(--muted)}
+#sdot{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block;margin-right:4px;transition:all .3s}
+#sdot.on{background:var(--green);box-shadow:0 0 6px var(--green)}
+
+/* layout */
+#ws{display:flex;flex:1;overflow:hidden}
+
+/* sidebar */
+#sidebar{width:210px;background:var(--bg2);display:flex;flex-direction:column;border-right:1px solid var(--border);flex-shrink:0;transition:width .2s}
+#sidebar.off{width:0;overflow:hidden}
+#sbh{padding:7px 12px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.fitem{padding:4px 12px 4px 16px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:7px;transition:background .1s;border-left:2px solid transparent}
+.fitem:hover{background:var(--bg4)}.fitem.cur{background:rgba(0,122,204,.12);border-left-color:var(--accent);color:#fff}
+.fdel{margin-left:auto;opacity:0;font-size:10px;color:var(--red)}
+.fitem:hover .fdel{opacity:1}
+#addfile{margin:6px 10px;padding:5px;background:var(--bg4);border:1px dashed var(--border);border-radius:var(--r);cursor:pointer;font-size:12px;text-align:center;color:var(--muted);transition:all .2s}
+#addfile:hover{border-color:var(--accent);color:var(--accent)}
+
+/* editor */
+#ea{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+#tabs{background:var(--bg2);display:flex;overflow-x:auto;border-bottom:1px solid var(--border);flex-shrink:0}
+#tabs::-webkit-scrollbar{height:3px}#tabs::-webkit-scrollbar-thumb{background:var(--border)}
+.tab{padding:6px 14px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:7px;border-right:1px solid var(--border);white-space:nowrap;color:var(--muted);transition:background .1s}
+.tab:hover{background:var(--bg3);color:var(--text)}.tab.cur{background:var(--bg);color:var(--text);border-bottom:2px solid var(--accent)}
+.tx{opacity:0;font-size:11px}.tab:hover .tx,.tab.cur .tx{opacity:1}
+#ew{flex:1;position:relative;overflow:hidden}
+#editor{width:100%;height:100%}
+
+/* right panel */
+#rp{width:290px;background:var(--bg2);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;transition:width .2s}
+#rp.off{width:0;overflow:hidden}
+.ptabs{display:flex;background:var(--bg3);border-bottom:1px solid var(--border);flex-shrink:0}
+.ptab{padding:7px 11px;font-size:12px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;transition:all .15s}
+.ptab.cur{color:var(--text);border-bottom-color:var(--accent)}.ptab:hover{color:var(--text)}
+.pc{display:none;flex:1;overflow-y:auto;padding:12px}
+.pc.cur{display:block}
+.pc::-webkit-scrollbar{width:5px}.pc::-webkit-scrollbar-thumb{background:var(--border)}
+.ps{margin-bottom:14px}
+.ps h4{font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:1px;margin-bottom:8px}
+.sr{display:flex;justify-content:space-between;padding:3px 0;font-size:12px;border-bottom:1px solid rgba(255,255,255,.04)}
+.sr:last-child{border-bottom:none}
+.sk{color:var(--muted)}.sv{color:var(--green);font-family:var(--mono)}
+.issue{padding:6px 8px;margin:3px 0;border-radius:var(--r);font-size:12px;border-left:3px solid;line-height:1.5}
+.issue.error{background:rgba(244,71,71,.1);border-color:var(--red)}
+.issue.warning{background:rgba(220,220,100,.1);border-color:var(--yellow)}
+.issue.info{background:rgba(0,122,204,.1);border-color:var(--accent)}
+.sbig{text-align:center;padding:12px 0}
+.sbig .g{font-size:52px;font-weight:800;font-family:var(--mono);line-height:1}
+.g.A{color:var(--green)}.g.B{color:#7ec8e3}.g.C{color:var(--yellow)}.g.D,.g.F{color:var(--red)}
+.pbtn{width:100%;padding:7px;background:var(--bg4);border:1px solid var(--border);border-radius:var(--r);color:var(--text);cursor:pointer;font-size:12px;margin:2px 0;text-align:left;display:flex;align-items:center;gap:7px;transition:all .15s}
+.pbtn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pinput{width:100%;padding:6px 8px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-size:12px;margin:3px 0;outline:none}
+.pinput:focus{border-color:var(--accent)}
+.gc{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:12px}
+.gc:last-child{border-bottom:none}
+.ghash{font-family:var(--mono);font-size:10px;color:var(--yellow)}
+.aisug{padding:7px;background:rgba(0,122,204,.07);border:1px solid rgba(0,122,204,.25);border-radius:var(--r);margin:3px 0;font-size:12px}
+.aitype{font-size:10px;color:var(--accent2);text-transform:uppercase;margin-bottom:3px}
+
+/* terminal */
+#term{height:190px;background:#111;border-top:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;transition:height .2s}
+#term.off{height:0;overflow:hidden}
+#termh{background:var(--bg3);padding:4px 12px;display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);border-bottom:1px solid var(--border);flex-shrink:0}
+#termh b{color:var(--text)}
+#termo{flex:1;overflow-y:auto;padding:6px 12px;font-family:var(--mono);font-size:12px;line-height:1.65}
+#termo::-webkit-scrollbar{width:5px}#termo::-webkit-scrollbar-thumb{background:var(--border)}
+.tl{padding:1px 0}.tl.cmd{color:var(--accent2)}.tl.ok{color:var(--green)}.tl.err{color:var(--red)}.tl.info{color:var(--yellow)}.tl.ai{color:var(--purple)}
+#termr{display:flex;align-items:center;padding:4px 12px;border-top:1px solid var(--border);gap:8px}
+#termp{color:var(--green);font-family:var(--mono);font-size:12px}
+#termi{flex:1;background:transparent;border:none;color:var(--text);font-family:var(--mono);font-size:12px;outline:none}
+
+/* footer */
+#footer{background:var(--accent);height:22px;display:flex;align-items:center;padding:0 12px;gap:16px;font-size:11px;color:#fff;flex-shrink:0}
+.bold{font-weight:700}#fm{margin-left:auto}
+
+/* modals */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;display:none;align-items:center;justify-content:center}
+.ov.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:22px;min-width:380px;max-width:90vw}
+.modal h3{font-size:14px;margin-bottom:14px}
+.mfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.mbtn{padding:6px 16px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg4);color:var(--text);cursor:pointer;font-size:13px}
+.mbtn.ok{background:var(--accent);border-color:var(--accent);color:#fff}
+
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <span class="logo">⚡ Cloud IDE Pro</span>
+  <div class="tsep"></div>
+  <button class="tbtn" onclick="newFileDialog()"><i class="fa fa-plus"></i> Nouveau</button>
+  <button class="tbtn" onclick="saveFile()"><i class="fa fa-save"></i> Sauver</button>
+  <button class="tbtn run"  onclick="runCode()"><i class="fa fa-play"></i> Exécuter</button>
+  <button class="tbtn" onclick="previewHTML()"><i class="fa fa-eye"></i> Aperçu</button>
+  <button class="tbtn" onclick="formatCode()"><i class="fa fa-magic"></i> Formater</button>
+  <div class="tsep"></div>
+  <button class="tbtn" onclick="analyzeCode()"><i class="fa fa-chart-bar"></i> Analyser</button>
+  <button class="tbtn" onclick="aiAction('optimize')"><i class="fa fa-robot"></i> IA</button>
+  <div class="tsep"></div>
+  <button class="tbtn" onclick="tog('sidebar')"><i class="fa fa-bars"></i></button>
+  <button class="tbtn" onclick="tog('rp')"><i class="fa fa-columns"></i></button>
+  <button class="tbtn" onclick="tog('term')"><i class="fa fa-terminal"></i></button>
+  <div class="tsep"></div>
+  <a class="tbtn" href="accueil.html"><i class="fa fa-home"></i></a>
+  <a class="tbtn" href="dashboard.html"><i class="fa fa-gauge"></i> Dashboard</a>
+  <a class="tbtn" href="learning.html"><i class="fa fa-graduation-cap"></i></a>
+  <a class="tbtn" href="tools.html"><i class="fa fa-wrench"></i></a>
+  <a class="tbtn" href="settings.html"><i class="fa fa-cog"></i></a>
+  <div id="sb">
+    <span><span id="sdot"></span><span id="slbl">serveur…</span></span>
+    <span id="cpos">Ln 1, Col 1</span>
+    <span id="llbl">HTML</span>
+  </div>
+</div>
+
+<div id="ws">
+  <div id="sidebar">
+    <div id="sbh"><span>Explorateur</span><i class="fa fa-sync" style="cursor:pointer;font-size:10px" onclick="renderFiles()"></i></div>
+    <div id="flist"></div>
+    <div id="addfile" onclick="newFileDialog()"><i class="fa fa-plus"></i> Nouveau fichier</div>
+  </div>
+
+  <div id="ea">
+    <div id="tabs"></div>
+    <div id="ew"><div id="editor"></div></div>
+  </div>
+
+  <div id="rp">
+    <div class="ptabs">
+      <div class="ptab cur" onclick="switchP('analysis')">Analyse</div>
+      <div class="ptab" onclick="switchP('git')">Git</div>
+      <div class="ptab" onclick="switchP('ai')">IA</div>
+    </div>
+
+    <div class="pc cur" id="pc-analysis">
+      <div class="ps">
+        <h4>Grade qualité</h4>
+        <div class="sbig"><div class="g A" id="qscore">—</div><div style="font-size:12px;color:var(--muted);margin-top:4px">Cliquez sur Analyser</div></div>
+      </div>
+      <div class="ps"><h4>Métriques</h4><div id="metrics"></div></div>
+      <div class="ps"><h4>Problèmes</h4><div id="issues"><span style="font-size:12px;color:var(--muted)">Lancez une analyse…</span></div></div>
+    </div>
+
+    <div class="pc" id="pc-git">
+      <div class="ps"><h4>Branche</h4><div style="color:var(--green);font-family:var(--mono);font-size:13px" id="gbranch">main</div></div>
+      <div class="ps">
+        <h4>Staging</h4>
+        <div id="gstaging" style="font-size:12px;color:var(--muted)">Vide</div>
+        <button class="pbtn" onclick="gitStage()"><i class="fa fa-plus"></i> Ajouter fichier courant</button>
+      </div>
+      <div class="ps">
+        <h4>Commit</h4>
+        <input class="pinput" id="gmsg" placeholder="Message de commit…">
+        <button class="pbtn" onclick="gitCommit()"><i class="fa fa-check"></i> Committer</button>
+      </div>
+      <div class="ps"><h4>Historique</h4><div id="glog"></div></div>
+    </div>
+
+    <div class="pc" id="pc-ai">
+      <div class="ps">
+        <h4>Actions IA</h4>
+        <button class="pbtn" onclick="aiAction('optimize')"><i class="fa fa-bolt"></i> Optimiser le code</button>
+        <button class="pbtn" onclick="aiAction('fix')"><i class="fa fa-wrench"></i> Corriger les erreurs</button>
+        <button class="pbtn" onclick="aiAction('document')"><i class="fa fa-file-alt"></i> Générer la doc</button>
+        <button class="pbtn" onclick="aiAction('explain')"><i class="fa fa-info-circle"></i> Expliquer le code</button>
+      </div>
+      <div class="ps"><h4>Résultats</h4><div id="aiout"><span style="font-size:12px;color:var(--muted)">Choisissez une action…</span></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="term">
+  <div id="termh">
+    <b>TERMINAL</b>
+    <span id="tlang" style="color:var(--green);font-size:10px;margin-left:4px"></span>
+    <div style="margin-left:auto;display:flex;gap:4px">
+      <button class="tbtn" onclick="clearTerm()" style="padding:1px 7px;font-size:11px">Effacer</button>
+      <button class="tbtn" onclick="tog('term')" style="padding:1px 7px;font-size:11px">×</button>
+    </div>
+  </div>
+  <div id="termo"></div>
+  <div id="termr">
+    <span id="termp">$</span>
+    <input id="termi" autocomplete="off" placeholder="commande ou code JS…" onkeydown="termKey(event)">
+  </div>
+</div>
+
+<div id="footer">
+  <span class="bold">Cloud IDE Pro v5</span>
+  <span id="ff">index.html</span>
+  <span>UTF-8</span>
+  <span id="fm">Prêt</span>
+</div>
+
+<!-- modal nouveau fichier -->
+<div class="ov" id="mod-nf">
+  <div class="modal">
+    <h3><i class="fa fa-file-plus"></i> Nouveau fichier</h3>
+    <input class="pinput" id="nfname" placeholder="script.js / page.html / style.css" style="width:100%;padding:10px;font-size:13px">
+    <div style="font-size:11px;color:var(--muted);margin-top:6px">Extensions : .html .js .css .json .md .py .txt</div>
+    <div class="mfoot">
+      <button class="mbtn" onclick="closeMod('mod-nf')">Annuler</button>
+      <button class="mbtn ok" onclick="createFile()">Créer</button>
+    </div>
+  </div>
+</div>
+
+<!-- modal aperçu -->
+<div class="ov" id="mod-prev">
+  <div class="modal" style="min-width:80vw;height:80vh;display:flex;flex-direction:column">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h3><i class="fa fa-eye"></i> Aperçu HTML</h3>
+      <button class="mbtn" onclick="closeMod('mod-prev')">Fermer</button>
+    </div>
+    <iframe id="prevframe" style="flex:1;background:#fff;border:none;border-radius:4px"></iframe>
+  </div>
+</div>
+
+<script>
+// ── Config ──────────────────────────────────────────────────────────────────
+const API = 'http://localhost:3000/api';
+const SID = 'sid_' + Math.random().toString(36).slice(2, 9);
+
+// ── Ace Editor ───────────────────────────────────────────────────────────────
+// Activer l'extension autocomplétion AVANT ace.edit()
+ace.require('ace/ext/language_tools');
+
+const editor = ace.edit('editor');
+const SET    = JSON.parse(localStorage.getItem('ideSettings') || '{}');
+
+editor.setTheme('ace/theme/' + (SET.theme || 'monokai'));
+editor.session.setMode('ace/mode/html');
+editor.setOptions({
+  fontSize            : (SET.fontSize || 14) + 'px',
+  fontFamily          : SET.font ? `'${SET.font}', Consolas, monospace` : "'Cascadia Code','Fira Code',Consolas,monospace",
+  showPrintMargin     : false,
+  enableBasicAutocompletion : SET.autocomplete !== false,
+  enableLiveAutocompletion  : SET.autocomplete !== false,
+  enableSnippets            : true,
+  tabSize             : parseInt(SET.tabSize) || 2,
+  useSoftTabs         : true,
+  scrollPastEnd       : 0.3,
+  wrap                : SET.wordWrap || false,
+  showGutter          : SET.lineNumbers !== false,
+});
+editor.selection.on('changeCursor', () => {
+  const p = editor.getCursorPosition();
+  document.getElementById('cpos').textContent = `Ln ${p.row + 1}, Col ${p.column + 1}`;
+});
+
+// ── Fichiers ────────────────────────────────────────────────────────────────
+let files = {
+  'index.html' : '<!DOCTYPE html>\n<html lang="fr">\n<head>\n  <meta charset="UTF-8">\n  <title>Ma Page</title>\n</head>\n<body>\n  <h1>Bonjour Cloud IDE!</h1>\n  <p>Commencez à coder ici.</p>\n<script src="advanced-features-2.js"></script>
+</body>\n</html>',
+  'app.js'     : '// JavaScript\nconsole.log("Hello World!");\n\nconst greet = name => `Bonjour, ${name}!`;\nconsole.log(greet("Développeur"));\n\nconst nums = [1, 2, 3, 4, 5];\nconst doubled = nums.map(n => n * 2);\nconsole.log("Doublés:", doubled);',
+  'style.css'  : 'body {\n  font-family: sans-serif;\n  background: #1e1e1e;\n  color: white;\n  margin: 20px;\n}\n\nh1 { color: #007acc; }\np  { color: #aaa; }',
+};
+let curFile  = 'index.html';
+let openTabs = ['index.html'];
+
+const LANG = { html:'html', js:'javascript', css:'css', json:'json', py:'python', md:'markdown', ts:'typescript', txt:'text' };
+const ICON = { html:'fa-html5', js:'fa-js', css:'fa-css3', py:'fa-python', json:'fa-brackets-curly', md:'fa-file-alt' };
+
+const ext  = n => n.split('.').pop().toLowerCase();
+const lang = n => LANG[ext(n)] || 'text';
+const icon = n => ICON[ext(n)] || 'fa-file';
+
+function openFile(name) {
+  if (!files[name]) return;
+  files[curFile] = editor.getValue();
+  curFile = name;
+  editor.setValue(files[name], -1);
+  editor.session.setMode('ace/mode/' + lang(name));
+  if (!openTabs.includes(name)) openTabs.push(name);
+  renderTabs(); renderFiles();
+  document.getElementById('ff').textContent    = name;
+  document.getElementById('llbl').textContent  = lang(name).toUpperCase();
+  document.getElementById('tlang').textContent = lang(name);
+}
+
+function renderFiles() {
+  document.getElementById('flist').innerHTML = Object.keys(files).map(n => `
+    <div class="fitem ${n === curFile ? 'cur' : ''}" onclick="openFile('${n}')">
+      <i class="fab ${icon(n)}" style="font-size:11px;opacity:.7"></i>
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis">${n}</span>
+      <span class="fdel" onclick="event.stopPropagation();delFile('${n}')"><i class="fa fa-times"></i></span>
+    </div>`).join('');
+}
+
+function renderTabs() {
+  document.getElementById('tabs').innerHTML = openTabs.map(n => `
+    <div class="tab ${n === curFile ? 'cur' : ''}" onclick="openFile('${n}')">
+      <i class="fab ${icon(n)}" style="font-size:10px"></i>
+      <span>${n}</span>
+      <span class="tx" onclick="event.stopPropagation();closeTab('${n}')">×</span>
+    </div>`).join('');
+}
+
+function closeTab(n) {
+  openTabs = openTabs.filter(t => t !== n);
+  if (!openTabs.length) openTabs = [Object.keys(files)[0]];
+  if (curFile === n) openFile(openTabs[0]);
+  else renderTabs();
+}
+
+function delFile(n) {
+  if (!confirm(`Supprimer "${n}" ?`)) return;
+  delete files[n];
+  openTabs = openTabs.filter(t => t !== n);
+  if (!openTabs.length) openTabs = [Object.keys(files)[0] || ''];
+  if (curFile === n && openTabs[0]) openFile(openTabs[0]);
+  renderFiles();
+  apiCall('/files/' + encodeURIComponent(n), 'DELETE');
+}
+
+function newFileDialog() {
+  document.getElementById('nfname').value = '';
+  openMod('mod-nf');
+  setTimeout(() => document.getElementById('nfname').focus(), 60);
+}
+
+function createFile() {
+  const n = document.getElementById('nfname').value.trim();
+  if (!n) return;
+  files[n] = '';
+  openTabs.push(n);
+  closeMod('mod-nf');
+  openFile(n);
+  renderFiles();
+}
+
+function saveFile() {
+  files[curFile] = editor.getValue();
+  apiCall('/files', 'POST', { name: curFile, content: files[curFile] });
+  tlog(`✓ Sauvegardé: ${curFile}`, 'ok');
+  fmsg('Sauvegardé ✓');
+}
+
+// ── API ──────────────────────────────────────────────────────────────────────
+async function apiCall(path, method = 'GET', body = null) {
+  try {
+    const o = { method, headers: { 'Content-Type': 'application/json', 'X-Session-Id': SID } };
+    if (body) o.body = JSON.stringify(body);
+    const r = await fetch(API + path, o);
+    return await r.json();
+  } catch { return { error: 'Serveur indisponible' }; }
+}
+
+async function checkServer() {
+  const d = await apiCall('/stats');
+  const dot = document.getElementById('sdot');
+  const lbl = document.getElementById('slbl');
+  if (d.status === 'online') {
+    dot.className = 'on';
+    lbl.textContent = `online · ${d.uptime}`;
+  } else {
+    dot.className = '';
+    lbl.textContent = 'offline';
+  }
+}
+
+// ── Run ──────────────────────────────────────────────────────────────────────
+async function runCode() {
+  const code = editor.getValue(), l = lang(curFile);
+  fmsg('Exécution…');
+  tlog(`$ run ${curFile} (${l})`, 'cmd');
+  const d = await apiCall('/run', 'POST', { code, language: l });
+  if (d.error && l === 'javascript') { runLocal(code); return; }
+  (d.output || []).forEach(x => tlog(x, 'ok'));
+  (d.errors || []).forEach(x => tlog(x, 'err'));
+  if (d.duration) tlog(`⏱ ${d.duration}`, 'info');
+  fmsg(`Exécuté ${d.duration || ''}`);
+}
+
+function runLocal(code) {
+  tlog('» mode local JS (serveur offline)', 'info');
+  const logs = [];
+  const orig = console.log;
+  console.log = (...a) => logs.push(a.map(String).join(' '));
+  try {
+    const r = eval(code);
+    logs.forEach(l => tlog(l, 'ok'));
+    if (r !== undefined) tlog('→ ' + JSON.stringify(r), 'ok');
+  } catch (e) { tlog(e.constructor.name + ': ' + e.message, 'err'); }
+  console.log = orig;
+}
+
+// ── Format ───────────────────────────────────────────────────────────────────
+async function formatCode() {
+  const d = await apiCall('/format', 'POST', { code: editor.getValue(), language: lang(curFile) });
+  if (d.formatted) { editor.setValue(d.formatted, -1); tlog(`✓ Formaté (${d.lines} lignes)`, 'ok'); fmsg('Formaté ✓'); }
+  else { let c = editor.getValue().replace(/{/g, '{\n').replace(/}/g, '\n}').replace(/;/g, ';\n'); editor.setValue(c, -1); }
+}
+
+// ── Analyze ──────────────────────────────────────────────────────────────────
+async function analyzeCode() {
+  switchP('analysis');
+  const d = await apiCall('/analyze', 'POST', { code: editor.getValue(), language: lang(curFile) });
+  if (d.error) { tlog('Analyse impossible (serveur offline)', 'err'); return; }
+
+  const el = document.getElementById('qscore');
+  el.textContent = d.grade; el.className = 'g ' + d.grade;
+
+  const m = d.metrics;
+  document.getElementById('metrics').innerHTML = [
+    ['Lignes', m.lines], ['Caractères', m.chars], ['Fonctions', m.funcs],
+    ['Commentaires', m.comments], ['Boucles', m.loops], ['Complexité', d.complexity],
+  ].map(([k, v]) => `<div class="sr"><span class="sk">${k}</span><span class="sv">${v}</span></div>`).join('');
+
+  document.getElementById('issues').innerHTML = d.issues.length
+    ? d.issues.map(i => `<div class="issue ${i.level}"><strong>${i.rule}</strong> — ${i.message}</div>`).join('')
+    : '<div style="font-size:12px;color:var(--green)">✓ Aucun problème détecté</div>';
+
+  tlog(`Analyse: Grade ${d.grade} | Score ${d.score}/100 | ${d.issues.length} problème(s)`, 'info');
+}
+
+// ── AI ───────────────────────────────────────────────────────────────────────
+async function aiAction(action) {
+  switchP('ai');
+  document.getElementById('aiout').innerHTML = '<span style="color:var(--muted);font-size:12px">⏳ IA en cours…</span>';
+  const d = await apiCall('/ai', 'POST', { action, code: editor.getValue() });
+  if (d.error) { document.getElementById('aiout').innerHTML = `<span style="color:var(--red);font-size:12px">⚠ ${d.error}</span>`; return; }
+
+  let html = '';
+  if (action === 'optimize') {
+    html = d.suggestions?.length
+      ? d.suggestions.map(s => `<div class="aisug"><div class="aitype">${s.type} · ${s.priority}</div>${s.msg}</div>`).join('')
+      : '<span style="color:var(--green);font-size:12px">✓ Code déjà optimisé</span>';
+    tlog(`IA: ${d.count} suggestion(s)`, 'ai');
+  }
+  else if (action === 'fix') {
+    if (d.changes?.length) {
+      editor.setValue(d.fixed, -1);
+      html = `<span style="color:var(--green);font-size:12px">✓ ${d.count} correction(s)</span>` +
+             d.changes.map(c => `<div class="aisug"><div class="aitype">CORRECTION</div>${c}</div>`).join('');
+      tlog(`IA: ${d.count} correction(s) appliquée(s)`, 'ai');
+    } else html = '<span style="color:var(--green);font-size:12px">✓ Aucune correction nécessaire</span>';
+  }
+  else if (action === 'document') {
+    html = d.docs?.length
+      ? d.docs.map(x => `<div class="aisug"><div class="aitype">fn: ${x.name}</div><pre style="font-size:10px;white-space:pre-wrap;overflow-x:auto">${x.jsdoc}</pre></div>`).join('')
+      : '<span style="color:var(--muted);font-size:12px">Aucune fonction trouvée</span>';
+    tlog(`IA: ${d.count} fonction(s) documentée(s)`, 'ai');
+  }
+  else if (action === 'explain') {
+    html = `<div class="aisug"><div class="aitype">RÉSUMÉ</div>${d.summary}</div>`
+         + `<div class="aisug"><div class="aitype">LOGIQUE</div>${(d.logic || []).join('<br>')}</div>`;
+    tlog('IA: Explication générée', 'ai');
+  }
+  document.getElementById('aiout').innerHTML = html;
+}
+
+// ── Git ──────────────────────────────────────────────────────────────────────
+async function gitStage() {
+  const d = await apiCall('/git', 'POST', { action: 'stage', file: curFile });
+  if (d.staging) document.getElementById('gstaging').innerHTML =
+    d.staging.map(f => `<div style="color:var(--green);font-size:12px;padding:2px 0">+ ${f}</div>`).join('') || 'Vide';
+  tlog(`Git: ${curFile} ajouté au staging`, 'ok');
+}
+
+async function gitCommit() {
+  const msg = document.getElementById('gmsg').value.trim();
+  if (!msg) { tlog('Git: message de commit requis', 'err'); return; }
+  const d = await apiCall('/git', 'POST', { action: 'commit', message: msg });
+  if (d.commit) {
+    document.getElementById('gmsg').value = '';
+    document.getElementById('gstaging').textContent = 'Vide';
+    tlog(`Git: ✓ commit ${d.commit.id} — "${msg}"`, 'ok');
+    loadGitLog();
+  } else tlog('Git: ' + (d.error || 'Erreur'), 'err');
+}
+
+async function loadGitLog() {
+  const d = await apiCall('/git', 'POST', { action: 'log' });
+  if (d.commits) document.getElementById('glog').innerHTML = d.commits.length
+    ? d.commits.slice(0, 8).map(c =>
+        `<div class="gc"><div class="ghash">${c.id}</div><div style="font-size:12px">${c.message}</div><div style="font-size:10px;color:var(--muted)">${new Date(c.timestamp).toLocaleString('fr')}</div></div>`
+      ).join('')
+    : '<span style="font-size:12px;color:var(--muted)">Aucun commit</span>';
+}
+
+// ── Preview ──────────────────────────────────────────────────────────────────
+function previewHTML() {
+  if (lang(curFile) !== 'html') { tlog('Aperçu disponible pour les fichiers HTML uniquement', 'err'); return; }
+  document.getElementById('prevframe').srcdoc = editor.getValue();
+  openMod('mod-prev');
+}
+
+// ── Terminal ─────────────────────────────────────────────────────────────────
+function tlog(msg, type = '') {
+  const o = document.getElementById('termo');
+  const d = document.createElement('div');
+  d.className = 'tl ' + type; d.textContent = msg;
+  o.appendChild(d); o.scrollTop = o.scrollHeight;
+}
+function clearTerm() { document.getElementById('termo').innerHTML = ''; }
+
+async function termKey(e) {
+  if (e.key !== 'Enter') return;
+  const cmd = e.target.value.trim(); if (!cmd) return;
+  e.target.value = '';
+  tlog('$ ' + cmd, 'cmd');
+  const p = cmd.split(' '), c = p[0];
+
+  if (c === 'help') {
+    [
+      'help            — cette aide',
+      'ls              — lister les fichiers',
+      'open <fichier>  — ouvrir',
+      'save            — sauvegarder',
+      'run             — exécuter',
+      'analyze         — analyser le code',
+      'format          — formater',
+      'ai <optimize|fix|explain|document>',
+      'git <status|stage|commit <msg>|log>',
+      'compile <minify|es6-to-es5>',
+      'theme <monokai|github|dracula|nord_dark|solarized_dark>',
+      'server          — statut serveur',
+      'clear           — effacer',
+    ].forEach(l => tlog(l, 'info'));
+  }
+  else if (c === 'ls')      { Object.keys(files).forEach(f => tlog(f)); }
+  else if (c === 'open')    { p[1] ? openFile(p[1]) : tlog('Usage: open <fichier>', 'err'); }
+  else if (c === 'save')    { saveFile(); }
+  else if (c === 'run')     { await runCode(); }
+  else if (c === 'analyze') { await analyzeCode(); }
+  else if (c === 'format')  { await formatCode(); }
+  else if (c === 'clear')   { clearTerm(); }
+  else if (c === 'server')  { await checkServer(); }
+  else if (c === 'ai')      { await aiAction(p[1] || 'optimize'); }
+  else if (c === 'git') {
+    const act = p[1];
+    if (act === 'status') {
+      const d = await apiCall('/git', 'POST', { action: 'status' });
+      tlog(`Branche: ${d.branch} | ${d.commits} commit(s) | staging: ${d.staging?.join(', ') || 'vide'}`, 'info');
+    }
+    else if (act === 'stage')  { files[curFile] = editor.getValue(); await gitStage(); }
+    else if (act === 'log')    { await loadGitLog(); switchP('git'); }
+    else if (act === 'commit') { document.getElementById('gmsg').value = p.slice(2).join(' '); await gitCommit(); }
+    else tlog('git: status | stage | commit <msg> | log', 'err');
+  }
+  else if (c === 'compile') {
+    const d = await apiCall('/compile', 'POST', { code: editor.getValue(), target: p[1] || 'minify' });
+    if (d.result) { editor.setValue(d.result, -1); tlog(d.message, 'ok'); }
+    else tlog(d.error || 'Erreur compile', 'err');
+  }
+  else if (c === 'theme') {
+    editor.setTheme('ace/theme/' + (p[1] || 'monokai'));
+    tlog(`Thème: ${p[1] || 'monokai'}`, 'ok');
+  }
+  else if (c === 'new') { newFileDialog(); }
+  else {
+    // eval JS inline
+    const logs = [], orig = console.log;
+    console.log = (...a) => logs.push(a.map(String).join(' '));
+    try { const r = eval(cmd); logs.forEach(l => tlog(l, 'ok')); if (r !== undefined) tlog('→ ' + JSON.stringify(r), 'ok'); }
+    catch (e) { tlog(e.constructor.name + ': ' + e.message, 'err'); }
+    console.log = orig;
+  }
+}
+
+// ── UI ───────────────────────────────────────────────────────────────────────
+function tog(id) { document.getElementById(id).classList.toggle('off'); }
+
+function switchP(id) {
+  document.querySelectorAll('.ptab').forEach((t, i) => t.classList.toggle('cur', ['analysis','git','ai'][i] === id));
+  document.querySelectorAll('.pc').forEach(p => p.classList.remove('cur'));
+  const el = document.getElementById('pc-' + id);
+  if (el) el.classList.add('cur');
+  if (id === 'git') loadGitLog();
+}
+
+function openMod(id)  { document.getElementById(id).classList.add('open'); }
+function closeMod(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.ov').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
+document.getElementById('nfname').addEventListener('keydown', e => { if (e.key === 'Enter') createFile(); });
+
+function fmsg(t) {
+  const el = document.getElementById('fm'); el.textContent = t;
+  setTimeout(() => el.textContent = 'Prêt', 3000);
+}
+
+// ── Raccourcis clavier ───────────────────────────────────────────────────────
+editor.commands.addCommand({ name:'run',    bindKey:{win:'Ctrl-Enter',    mac:'Cmd-Enter'},    exec: runCode     });
+editor.commands.addCommand({ name:'save',   bindKey:{win:'Ctrl-S',        mac:'Cmd-S'},        exec: saveFile    });
+editor.commands.addCommand({ name:'fmt',    bindKey:{win:'Ctrl-Shift-F',  mac:'Cmd-Shift-F'},  exec: formatCode  });
+editor.commands.addCommand({ name:'anl',    bindKey:{win:'Ctrl-Shift-A',  mac:'Cmd-Shift-A'},  exec: analyzeCode });
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key === 'p') { e.preventDefault(); document.getElementById('termi').focus(); }
+  if (e.ctrlKey && e.key === 'n') { e.preventDefault(); newFileDialog(); }
+});
+
+// ── Autosave ─────────────────────────────────────────────────────────────────
+if (SET.autosave !== false) {
+  setInterval(() => {
+    files[curFile] = editor.getValue();
+    apiCall('/files', 'POST', { name: curFile, content: files[curFile] });
+  }, 30000);
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+renderFiles();
+renderTabs();
+openFile('index.html');
+tlog('Cloud IDE Pro v5.0 — Prêt', 'ok');
+tlog('Tapez "help" pour voir les commandes', 'info');
+checkServer();
+setInterval(checkServer, 30000);
+</script>
+<script src="advanced-features-2.js"></script>
+</body>
+</html>

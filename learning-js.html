@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JavaScript Avancé — Cloud IDE Pro</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap');
+:root{
+  --bg:#0d0d0d;--panel:#141414;--p2:#1c1c1c;--border:#252525;
+  --accent:#f7df1e;--green:#00e676;--red:#ff5252;--blue:#40c4ff;--purple:#ce93d8;
+  --text:#e8e8e8;--muted:#666;--mono:'IBM Plex Mono',Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh}
+/* Nav */
+.nav{background:var(--panel);border-bottom:1px solid var(--border);padding:0 24px;height:52px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:100}
+.nav .logo{font-weight:800;font-size:16px;color:var(--accent);margin-right:12px}
+.nl{padding:6px 12px;border-radius:6px;color:var(--muted);text-decoration:none;font-size:13px;transition:all .15s}
+.nl:hover{background:var(--p2);color:var(--text)}
+.nl.back{margin-left:auto;display:flex;align-items:center;gap:6px}
+/* Layout */
+.layout{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 52px);max-width:1400px;margin:0 auto}
+/* Sidebar */
+.sb{background:var(--panel);border-right:1px solid var(--border);padding:20px 0;position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto}
+.sb::-webkit-scrollbar{width:4px}.sb::-webkit-scrollbar-thumb{background:var(--border)}
+.sb-title{padding:0 20px 14px;font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--muted)}
+.sb-section{padding:8px 20px 4px;font-size:10px;text-transform:uppercase;letter-spacing:2px;color:var(--border);margin-top:8px}
+.sb-item{display:flex;align-items:center;gap:10px;padding:10px 20px;cursor:pointer;font-size:13px;color:var(--muted);transition:all .15s;border-right:2px solid transparent}
+.sb-item:hover{background:var(--p2);color:var(--text)}
+.sb-item.active{background:rgba(247,223,30,.07);color:var(--accent);border-right-color:var(--accent)}
+.sb-item.done{color:var(--green)}
+.sb-item.done .si-dot{background:var(--green)}
+.si-dot{width:8px;height:8px;border-radius:50%;background:var(--border);flex-shrink:0;transition:all .3s}
+/* Content */
+.content{padding:32px 40px;max-width:900px}
+.lesson{display:none}.lesson.active{display:block}
+/* Progress */
+.prog-wrap{margin-bottom:20px}
+.prog-bar{height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;background:var(--accent);transition:width .4s}
+.prog-lbl{font-size:11px;color:var(--muted);margin-top:4px}
+/* Lesson header */
+.lh{margin-bottom:32px}
+.lh-tag{display:inline-block;background:rgba(247,223,30,.12);color:var(--accent);border:1px solid rgba(247,223,30,.3);border-radius:20px;padding:3px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
+.lh h1{font-size:30px;font-weight:800;line-height:1.2;margin-bottom:8px}
+.lh p{color:var(--muted);font-size:15px;line-height:1.8}
+/* Sections */
+.sec{margin-bottom:40px}
+.sec h2{font-size:17px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.sec h2::before{content:'';display:block;width:4px;height:20px;background:var(--accent);border-radius:2px;flex-shrink:0}
+.sec p{color:var(--muted);line-height:1.8;margin-bottom:12px;font-size:14px}
+.sec ul,ol{padding-left:22px;color:var(--muted);font-size:14px;line-height:2.2}
+/* Code blocks */
+.cb{background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin:14px 0}
+.cb-head{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:var(--p2);border-bottom:1px solid var(--border)}
+.cb-lang{font-size:11px;color:var(--muted);font-family:var(--mono);display:flex;align-items:center;gap:6px}
+.cb-btns{display:flex;gap:6px}
+.cbbtn{padding:3px 10px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:11px;transition:all .15s;font-family:var(--mono)}
+.cbbtn:hover{border-color:var(--accent);color:var(--accent)}
+.cbbtn.run:hover{background:var(--accent);color:#000;border-color:var(--accent)}
+pre{padding:18px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.85;color:#e0e0e0;tab-size:2}
+.out{background:#070707;border-top:1px solid var(--border);padding:10px 16px;font-family:var(--mono);font-size:12px;min-height:28px;max-height:180px;overflow-y:auto;display:none}
+.out.show{display:block}
+.o-ok{color:var(--green)}.o-err{color:var(--red)}.o-info{color:var(--blue)}.o-ai{color:var(--purple)}
+/* Info boxes */
+.box{border-radius:8px;padding:14px 18px;margin:14px 0;font-size:13px;line-height:1.8;border-left:3px solid}
+.box.tip{background:rgba(0,230,118,.06);border-color:var(--green)}
+.box.warn{background:rgba(255,82,82,.06);border-color:var(--red)}
+.box.info{background:rgba(64,196,255,.06);border-color:var(--blue)}
+.box strong{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;opacity:.8}
+/* Quiz */
+.quiz{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:20px;margin:20px 0}
+.quiz h3{font-size:14px;margin-bottom:14px;color:var(--text)}
+.qopt{padding:10px 14px;background:var(--p2);border:1px solid var(--border);border-radius:7px;margin:5px 0;cursor:pointer;font-size:13px;transition:all .2s}
+.qopt:hover:not(.locked){border-color:var(--accent)}
+.qopt.correct{background:rgba(0,230,118,.1);border-color:var(--green);color:var(--green)}
+.qopt.wrong{background:rgba(255,82,82,.1);border-color:var(--red);color:var(--red)}
+.qfb{margin-top:10px;font-size:13px;color:var(--muted);display:none;line-height:1.7}
+.qfb.show{display:block}
+/* Nav buttons */
+.navbtns{display:flex;gap:10px;margin-top:40px;padding-top:24px;border-top:1px solid var(--border);flex-wrap:wrap}
+.nbtn{padding:10px 20px;border-radius:8px;border:1px solid var(--border);background:var(--p2);color:var(--text);cursor:pointer;font-size:13px;font-family:'Syne',sans-serif;transition:all .2s;display:flex;align-items:center;gap:8px;text-decoration:none}
+.nbtn:hover{border-color:var(--accent);color:var(--accent)}
+.nbtn.primary{background:var(--accent);color:#000;border-color:var(--accent);font-weight:700}
+.nbtn.primary:hover{filter:brightness(1.1)}
+/* Completion badge */
+.done-badge{display:none;align-items:center;gap:8px;background:rgba(0,230,118,.1);border:1px solid rgba(0,230,118,.3);color:var(--green);border-radius:8px;padding:10px 14px;font-size:13px;margin-top:20px}
+.done-badge.show{display:flex}
+/* Inline code */
+code{background:var(--p2);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-family:var(--mono);font-size:12px;color:var(--accent)}
+/* Compare table */
+.cmp{width:100%;border-collapse:collapse;font-size:13px;margin:14px 0}
+.cmp th{background:var(--p2);padding:10px 14px;text-align:left;border:1px solid var(--border);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px}
+.cmp td{padding:10px 14px;border:1px solid var(--border);color:var(--text);vertical-align:top;line-height:1.6}
+.cmp tr:hover td{background:var(--p2)}
+.tag-ok{color:var(--green)}.tag-no{color:var(--red)}.tag-ok::before{content:'✓ '}.tag-no::before{content:'✗ '}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <span class="logo">⚡ JS</span>
+  <a class="nl" href="learning.html">Catalogue</a>
+  <a class="nl" href="index.html">IDE</a>
+  <a class="nl" href="chat.html">💬 Chat</a>
+  <a class="nl back" href="learning.html"><i class="fa fa-arrow-left"></i> Retour</a>
+</nav>
+
+<div class="layout">
+
+<!-- Sidebar -->
+<div class="sb">
+  <div class="sb-title">JavaScript Avancé</div>
+  <div class="sb-section">Fondations</div>
+  <div class="sb-item active" onclick="goLesson(0)" id="si-0"><div class="si-dot"></div>Variables & Types</div>
+  <div class="sb-item" onclick="goLesson(1)" id="si-1"><div class="si-dot"></div>Fonctions & Closures</div>
+  <div class="sb-item" onclick="goLesson(2)" id="si-2"><div class="si-dot"></div>Tableaux & map/filter</div>
+  <div class="sb-section">Avancé</div>
+  <div class="sb-item" onclick="goLesson(3)" id="si-3"><div class="si-dot"></div>Async / Await</div>
+  <div class="sb-item" onclick="goLesson(4)" id="si-4"><div class="si-dot"></div>Classes & POO</div>
+  <div class="sb-item" onclick="goLesson(5)" id="si-5"><div class="si-dot"></div>Modules & Patterns</div>
+  <div class="sb-section">Web</div>
+  <div class="sb-item" onclick="goLesson(6)" id="si-6"><div class="si-dot"></div>DOM Manipulation</div>
+  <div class="sb-item" onclick="goLesson(7)" id="si-7"><div class="si-dot"></div>Fetch & API REST</div>
+</div>
+
+<!-- Content -->
+<div class="content">
+<div class="prog-wrap">
+  <div class="prog-bar"><div class="prog-fill" id="prog" style="width:12%"></div></div>
+  <div class="prog-lbl" id="prog-lbl">Leçon 1 / 8</div>
+</div>
+
+<!-- ══ Leçon 0 ══ -->
+<div class="lesson active" id="l-0">
+  <div class="lh">
+    <div class="lh-tag">⚡ Leçon 1</div>
+    <h1>Variables & Types</h1>
+    <p>Maîtrisez <code>let</code>, <code>const</code>, les types primitifs et la destructuration — les bases indispensables du JS moderne.</p>
+  </div>
+
+  <div class="sec">
+    <h2>let · const · var</h2>
+    <p>JavaScript ES6 introduit <code>let</code> et <code>const</code> qui remplacent définitivement <code>var</code>. La règle d'or : utilisez toujours <code>const</code>, passez à <code>let</code> uniquement si la valeur change.</p>
+    <table class="cmp">
+      <tr><th>Mot-clé</th><th>Réassignable</th><th>Portée</th><th>Recommandé ?</th></tr>
+      <tr><td><code>const</code></td><td class="tag-no">Non</td><td>Block</td><td class="tag-ok">Oui (par défaut)</td></tr>
+      <tr><td><code>let</code></td><td class="tag-ok">Oui</td><td>Block</td><td class="tag-ok">Oui (si réassigné)</td></tr>
+      <tr><td><code>var</code></td><td class="tag-ok">Oui</td><td>Function</td><td class="tag-no">À éviter</td></tr>
+    </table>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">⚡ JavaScript</span><div class="cb-btns"><button class="cbbtn run" onclick="runCode(this)">▶ Exécuter</button><button class="cbbtn" onclick="copyCode(this)">Copier</button></div></div>
+      <pre>// const — valeur constante (objet peut être muté)
+const PI = 3.14159;
+const user = { nom: "Alice", age: 30 };
+user.age = 31; // ✅ OK — on mute l'objet, pas la référence
+console.log(`PI = ${PI}, age = ${user.age}`);
+
+// let — variable modifiable
+let score = 0;
+score += 10;
+score *= 2;
+console.log(`Score: ${score}`);
+
+// Types primitifs
+const valeurs = ["texte", 42, true, null, undefined, Symbol("id")];
+valeurs.forEach(v => console.log(`${String(v)} → typeof: ${typeof v}`));</pre>
+      <div class="out"></div>
+    </div>
+    <div class="box tip"><strong>💡 Astuce</strong><code>const</code> avec un objet ou tableau : vous ne pouvez pas réassigner la variable, mais vous pouvez modifier le contenu. Pour vraiment geler un objet, utilisez <code>Object.freeze(obj)</code>.</div>
+  </div>
+
+  <div class="sec">
+    <h2>Template Literals & Destructuration</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">⚡ JavaScript</span><div class="cb-btns"><button class="cbbtn run" onclick="runCode(this)">▶ Exécuter</button></div></div>
+      <pre>// Template literals — interpolation et multi-lignes
+const nom = "Bob", ville = "Paris", age = 28;
+const bio = `Bonjour, je m'appelle ${nom}.
+J'ai ${age} ans et j'habite à ${ville}.
+Dans 10 ans j'aurai ${age + 10} ans.`;
+console.log(bio);
+
+// Destructuration objet
+const config = { host: "localhost", port: 3000, ssl: false };
+const { host, port, ssl = true } = config; // ssl a valeur par défaut
+console.log(`${ssl ? "https" : "http"}://${host}:${port}`);
+
+// Destructuration tableau
+const [r, g, b, alpha = 255] = [255, 128, 0];
+console.log(`rgba(${r}, ${g}, ${b}, ${alpha})`);
+
+// Swap de variables (sans temporaire)
+let x = 1, y = 2;
+[x, y] = [y, x];
+console.log(`x=${x}, y=${y}`); // x=2, y=1
+
+// Rest dans la destructuration
+const [premier, second, ...reste] = [1, 2, 3, 4, 5];
+console.log("Premier:", premier, "Reste:", reste);</pre>
+      <div class="out"></div>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <h3>🧠 Quiz — Que se passe-t-il avec ce code ? <code>const arr = [1,2,3]; arr.push(4);</code></h3>
+    <div class="qopt" onclick="quiz(this,'wrong')">❌ Erreur TypeError — const ne peut pas être modifié</div>
+    <div class="qopt" onclick="quiz(this,'correct')">✅ Fonctionne — on modifie le contenu du tableau, pas la référence</div>
+    <div class="qopt" onclick="quiz(this,'wrong')">❌ Le tableau devient [1,2,3,4] mais arr vaut undefined</div>
+    <div class="qfb" id="q0-fb">Correct ! <code>const</code> empêche la <strong>réassignation</strong> (<code>arr = [...]</code>), mais les objets et tableaux restent mutables. Pour vraiment les geler : <code>Object.freeze(arr)</code>.</div>
+  </div>
+  <div class="done-badge" id="db-0"><i class="fa fa-check-circle"></i> Leçon complétée !</div>
+  <div class="navbtns">
+    <button class="nbtn primary" onclick="next()">Leçon suivante <i class="fa fa-arrow-right"></i></button>
+    <button class="nbtn" onclick="openIDE(0)"><i class="fa fa-code"></i> Pratiquer dans l'IDE</button>
+  </div>
+</div>
+
+<!-- ══ Leçon 1 ══ -->
+<div class="lesson" id="l-1">
+  <div class="lh">
+    <div class="lh-tag">⚡ Leçon 2</div>
+    <h1>Fonctions & Closures</h1>
+    <p>Arrow functions, closures, currying — maîtrisez les fonctions en JS pour écrire un code plus expressif.</p>
+  </div>
+  <div class="sec">
+    <h2>Arrow Functions</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">⚡ JavaScript</span><div class="cb-btns"><button class="cbbtn run" onclick="runCode(this)">▶ Exécuter</button></div></div>
+      <pre>// Syntaxes arrow function
+const double   = n => n * 2;
+const add      = (a, b) => a + b;
+const greet    = name => `Bonjour, ${name}!`;
+const identity = x => x;
+const always42 = () => 42;
+
+console.log(double(5));        // 10
+console.log(add(3, 7));        // 10
+console.log(greet("Alice"));   // Bonjour, Alice!
+console.log(always42());       // 42
+
+// Arrow functions avec les méthodes fonctionnelles
+const products = [
+  { name: "Laptop",  price: 899, available: true  },
+  { name: "Souris",  price: 29,  available: true  },
+  { name: "Clavier", price: 79,  available: false },
+  { name: "Écran",   price: 349, available: true  },
+];
+
+const availableNames = products
+  .filter(p => p.available)
+  .map(p => p.name)
+  .sort();
+console.log("Disponibles:", availableNames);
+
+const total = products
+  .filter(p => p.available)
+  .reduce((sum, p) => sum + p.price, 0);
+console.log(`Total disponible: ${total}€`);</pre>
+      <div class="out"></div>
+    </div>
+  </div>
+  <div class="sec">
+    <h2>Closures & Currying</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">⚡ JavaScript</span><div class="cb-btns"><button class="cbbtn run" onclick="runCode(this)">▶ Exécuter</button></div></div>
+      <pre>// Closure : la fonction "se souvient" de son contexte
+function createCounter(start = 0, step = 1) {
+  let count = start;
+  return {
+    inc:   () => (count += step),
+    dec:   () => (count -= step),
+    reset: () => (count = start),
+    get:   () => count,
+  };
+}
+const counter = createCounter(0, 5);
+counter.inc(); counter.inc(); counter.inc();
+console.log("Compteur:", counter.get()); // 15
+counter.reset();
+console.log("Après reset:", counter.get()); // 0
+
+// Currying — transformer f(a,b,c) en f(a)(b)(c)
+const curry = fn => {
+  const arity = fn.length;
+  return function curried(...args) {
+    if (args.length >= arity) return fn(...args);
+    return (...more) => curried(...args, ...more);
+  };
+};
+
+const multiply = curry((a, b, c) => a * b * c);
+const double2  = multiply(2);       // attend encore 2 args
+const times6   = multiply(2, 3);    // attend encore 1 arg
+console.log(double2(3, 4));  // 24
+console.log(times6(5));      // 30
+console.log(multiply(2)(3)(4)); // 24
+
+// Memoization avec closure
+function memoize(fn) {
+  const cache = new Map();
+  return (...args) => {
+    const key = JSON.stringify(args);
+    if (cache.has(key)) return cache.get(key);
+    const result = fn(...args);
+    cache.set(key, result);
+    return result;
+  };
+}
+
+const fib = memoize(n => n <= 1 ? n : fib(n-1) + fib(n-2));
+console.log(fib(10), fib(20), fib(30)); // 55 6765 832040</pre>
+      <div class="out"></div>
+    </div>
+    <div class="box info"><strong>📖 Pourquoi les closures ?</strong>Elles permettent de créer des variables "privées", des factories de fonctions, et sont à la base des hooks React, du module pattern, et de nombreuses bibliothèques modernes.</div>
+  </div>
+  <div class="navbtns">
+    <button class="nbtn" onclick="prev()"><i class="fa fa-arrow-left"></i> Précédent</button>
+    <button class="nbtn primary" onclick="next()">Suivant <i class="fa fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- ══ Leçon 2 ══ -->
+<div class="lesson" id="l-2">
+  <div class="lh">
+    <div class="lh-tag">⚡ Leçon 3</div>
+    <h1>Tableaux & Objets Avancés</h1>
+    <p>Maîtrisez les méthodes de tableau, le spread operator, et la manipulation d'objets en profondeur.</p>
+  </div>
+  <div class="sec">
+    <h2>Méthodes de tableau essentielles</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">⚡ JavaScript</span><div class="cb-btns"><button class="cbbtn run" onclick="runCode(this)">▶ Exécuter</button></div></div>
+      <pre>const users = [
+  { id:1, name:"Alice", role:"admin",  age:30 },
+  { id:2, name:"Bob",   role:"user",   age:25 },
+  { id:3, name:"Carol", role:"user",   age:35 },
+  { id:4, name:"Dave",  role:"admin",  age:28 },
+  { id:5, name:"Eve",   role:"editor", age:22 },
+];
+
+// filter + map chaînés
+const adminNames = users
+  .filter(u => u.role === "admin")
+  .map(u => u.name);
+console.log("Admins:", adminNames);
+
+// reduce — regrouper par rôle
+const byRole = users.reduce((acc, u) => {
+  (acc[u.role] ??= []).push(u.name);
+  return acc;
+}, {});
+console.log("Par rôle:", JSON.stringify(byRole));
+
+// find, findIndex
+const admin1 = users.find(u => u.role === "admin");
+console.log("Premier admin:", admin1.name);
+
+// flat & flatMap
+const matrix = [[1, 2], [3, 4], [5, 6]];
+console.log("Aplati:", matrix.flat());
+console.log("FlatMap×2:", matrix.flatMap(row => row.map(n => n * 2)));
+
+// Array.from
+const chars = Array.from("HELLO", c => c.toLowerCase());
+console.log("Chars:", chars);
+
+// some / every
+console.log("Un admin?", users.some(u => u.role === "admin"));   // true
+console.log("Tous admins?", users.every(u => u.role === "admin")); // false</pre>
+      <div class="out"></div>
+    </div>
+  </div>
+  <div class="sec">
+    <h2>Spread, Rest & Object methods</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">⚡ JavaScript</span><div class="cb-btns"><button class="cbbtn run" onclick="runCode(this)">▶ Exécuter</button></div></div>
+      <pre>// Spread — copie et fusion
+const defaults = { theme: "dark", lang: "fr", fontSize: 14 };
+const userPrefs = { lang: "en", fontSize: 16 };
+const merged = { ...defaults, ...userPrefs }; // userPrefs écrase defaults
+console.log("Merged:", merged);
+
+// Clone profond simple (sans référence)
+const original = { a: { b: { c: 42 } } };
+const deepClone = JSON.parse(JSON.stringify(original));
+deepClone.a.b.c = 99;
+console.log("Original:", original.a.b.c); // 42 (non modifié)
+
+// Object.entries / keys / values
+const scores = { Alice: 95, Bob: 87, Carol: 92 };
+Object.entries(scores)
+  .sort(([,a], [,b]) => b - a)
+  .forEach(([name, score]) => console.log(`${name}: ${score}`));
+
+// Object.fromEntries — transformer des entrées en objet
+const doubled = Object.fromEntries(
+  Object.entries(scores).map(([k, v]) => [k, v * 2])
+);
+console.log("Doubled scores:", doubled);
+
+// Optional chaining et nullish coalescing
+const config = { db: { host: "localhost" } };
+console.log(config?.db?.host ?? "default");    // localhost
+console.log(config?.redis?.host ?? "default"); // default (pas d'erreur!)</pre>
+      <div class="out"></div>
+    </div>
+  </div>
+  <div class="navbtns">
+    <button class="nbtn" onclick="prev()"><i class="fa fa-arrow-left"></i> Précédent</button>
+    <button class="nbtn primary" onclick="next()">Suivant <i class="fa fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- ══ Leçon 3 : Async ══ -->
+<div class="lesson" id="l-3">
+  <div class="lh">
+    <div class="lh-tag">⚡ Leçon 4</div>
+    <h1>Async / Await & Promises</h1>
+    <p>Gérez les opérations asynchrones proprement — requêtes réseau, timers, fichiers — sans callback hell.</p>
+  </div>
+  <div class="sec">
+    <h2>Promises fondamentales</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">⚡ JavaScript</span><div class="cb-btns"><button class="cbbtn run" onclick="runCode(this)">▶ Exécuter</button></div></div>
+      <pre>// Créer une Promise
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function divide(a, b) {
+  return new Promise((resolve, reject) => {
+    if (b === 0) reject(new Error("Division par zéro !"));
+    else resolve(a / b);
+  });
+}
+
+// .then() / .catch() / .finally()
+divide(10, 2)
+  .then(r => console.log(`10÷2 = ${r}`))
+  .catch(e => console.error(e.message))
+  .finally(() => console.log("Promise terminée"));
+
+divide(10, 0)
+  .then(r => console.log(`Résultat: ${r}`))
+  .catch(e => console.error(`Erreur: ${e.message}`));
+
+// Promise.all — parallèle (attend TOUS)
+Promise.all([divide(10,2), divide(20,4), divide(15,3)])
+  .then(results => console.log("Tous:", results));
+
+// Promise.allSettled — parallèle (même si certains échouent)
+Promise.allSettled([divide(10,2), divide(5,0), divide(8,4)])
+  .then(results => results.forEach(r =>
+    r.status === 'fulfilled'
+      ? console.log("✓", r.value)
+      : console.log("✗", r.reason.message)
+  ));</pre>
+      <div class="out"></div>
+    </div>
+  </div>
+  <div class="sec">
+    <h2>async / await</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">⚡ JavaScript</span><div class="cb-btns"><button class="cbbtn run" onclick="runCode(this)">▶ Exécuter</button></div></div>
+      <pre>// Simuler une base de données
+const db = {
+  users:    [{ id:1, name:"Alice" }, { id:2, name:"Bob" }],
+  products: [{ id:1, name:"Laptop", price:899 }],
+};
+
+function dbQuery(table, id = null) {
+  return new Promise((resolve, reject) => {
+    const data = db[table];
+    if (!data) return reject(new Error(`Table "${table}" introuvable`));
+    resolve(id ? data.find(r => r.id === id) : data);
+  });
+}
+
+// async/await — code séquentiel lisible
+async function loadDashboard(userId) {
+  try {
+    // Séquentiel
+    const user = await dbQuery("users", userId);
+    console.log(`Utilisateur: ${user?.name ?? "Introuvable"}`);
+
+    // Parallèle (plus efficace)
+    const [allUsers, allProducts] = await Promise.all([
+      dbQuery("users"),
+      dbQuery("products"),
+    ]);
+    console.log(`${allUsers.length} users, ${allProducts.length} produits`);
+
+    // Error handling intégré
+    const bad = await dbQuery("orders").catch(() => []);
+    console.log("Orders (fallback):", bad);
+
+  } catch (err) {
+    console.error("Erreur critique:", err.message);
+  } finally {
+    console.log("Dashboard chargé ✓");
+  }
+}
+
+loadDashboard(1);</pre>
+      <div class="out"></div>
+    </div>
+    <div class="box warn"><strong>⚠️ Erreur fréquente</strong>Oublier <code>await</code> dans une fonction <code>async</code> retourne une Promise non résolue. Toujours utiliser <code>try/catch</code> ou <code>.catch()</code> pour gérer les rejections.</div>
+  </div>
+  <div class="navbtns">
+    <button class="nbtn" onclick="prev()"><i class="fa fa-arrow-left"></i> Précédent</button>
+    <button class="nbtn primary" onclick="next()">Suivant <i class="fa fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- ══ Leçon 4 : Classes ══ -->
+<div class="lesson" id="l-4">
+  <div class="lh">
+    <div class="lh-tag">⚡ Leçon 5</div>
+    <h1>Classes & POO Moderne</h1>
+    <p>Classes ES2022 avec champs privés, héritage, getters/setters et design patterns.</p>
+  </div>
+  <div class="sec">
+    <h2>Classes ES2022</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">⚡ JavaScript</span><div class="cb-btns"><button class="cbbtn run" onclick="runCode(this)">▶ Exécuter</button></div></div>
+      <pre>class BankAccount {
+  #balance;     // champ privé (ES2022)
+  #owner;
+  #history = [];
+
+  static #nextId = 1;
+  static totalAccounts = 0;
+
+  constructor(owner, initialBalance = 0) {
+    this.#owner   = owner;
+    this.#balance = initialBalance;
+    this.id       = BankAccount.#nextId++;
+    BankAccount.totalAccounts++;
+    this.#log(`Compte créé (${initialBalance}€)`);
+  }
+
+  get balance() { return this.#balance; }
+  get owner()   { return this.#owner; }
+
+  deposit(amount) {
+    if (amount <= 0) throw new Error("Montant invalide");
+    this.#balance += amount;
+    this.#log(`Dépôt: +${amount}€`);
+    return this; // chaînable
+  }
+
+  withdraw(amount) {
+    if (amount > this.#balance) throw new Error("Solde insuffisant");
+    this.#balance -= amount;
+    this.#log(`Retrait: -${amount}€`);
+    return this;
+  }
+
+  #log(msg) {
+    this.#history.push({ msg, balance: this.#balance, date: new Date().toISOString() });
+  }
+
+  getHistory() { return [...this.#history]; }
+
+  toString() {
+    return `[${this.#owner}] Solde: ${this.#balance}€`;
+  }
+}
+
+const compte = new BankAccount("Alice", 1000);
+compte.deposit(500).deposit(200).withdraw(300);
+console.log(String(compte));
+console.log(`Opérations: ${compte.getHistory().length}`);
+compte.getHistory().forEach(h => console.log(`  ${h.msg} → ${h.balance}€`));
+console.log(`Comptes créés: ${BankAccount.totalAccounts}`);</pre>
+      <div class="out"></div>
+    </div>
+  </div>
+  <div class="sec">
+    <h2>Héritage & Polymorphisme</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">⚡ JavaScript</span><div class="cb-btns"><button class="cbbtn run" onclick="runCode(this)">▶ Exécuter</button></div></div>
+      <pre>class Shape {
+  constructor(color = "black") { this.color = color; }
+  area()      { return 0; }
+  perimeter() { return 0; }
+  describe()  { return `${this.constructor.name} ${this.color}: A=${this.area().toFixed(2)}, P=${this.perimeter().toFixed(2)}`; }
+}
+
+class Circle extends Shape {
+  constructor(r, color) { super(color); this.r = r; }
+  area()      { return Math.PI * this.r ** 2; }
+  perimeter() { return 2 * Math.PI * this.r; }
+}
+
+class Rectangle extends Shape {
+  constructor(w, h, color) { super(color); this.w = w; this.h = h; }
+  area()      { return this.w * this.h; }
+  perimeter() { return 2 * (this.w + this.h); }
+}
+
+class Square extends Rectangle {
+  constructor(s, color) { super(s, s, color); }
+}
+
+const shapes = [
+  new Circle(5, "rouge"),
+  new Rectangle(4, 6, "bleu"),
+  new Square(3, "vert"),
+];
+
+shapes.forEach(s => console.log(s.describe()));
+console.log("\nTotal surfaces:", shapes.reduce((s, sh) => s + sh.area(), 0).toFixed(2));
+console.log("instanceof:", shapes[0] instanceof Shape); // true</pre>
+      <div class="out"></div>
+    </div>
+  </div>
+  <div class="navbtns">
+    <button class="nbtn" onclick="prev()"><i class="fa fa-arrow-left"></i> Précédent</button>
+    <button class="nbtn primary" onclick="next()">Suivant <i class="fa fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- ══ Leçon 5 : Patterns ══ -->
+<div class="lesson" id="l-5">
+  <div class="lh">
+    <div class="lh-tag">⚡ Leçon 6</div>
+    <h1>Modules & Design Patterns</h1>
+    <p>Patterns essentiels : Observer, Singleton, Factory — et gestion des erreurs professionnelle.</p>
+  </div>
+  <div class="sec">
+    <h2>Design Patterns pratiques</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">⚡ JavaScript</span><div class="cb-btns"><button class="cbbtn run" onclick="runCode(this)">▶ Exécuter</button></div></div>
+      <pre>// ── Observer Pattern (Event Emitter) ──────────────────
+class EventEmitter {
+  #listeners = new Map();
+
+  on(event, fn) {
+    (this.#listeners.get(event) ?? this.#listeners.set(event, new Set()).get(event)).add(fn);
+    return () => this.off(event, fn); // retourne unsubscribe
+  }
+
+  off(event, fn) { this.#listeners.get(event)?.delete(fn); }
+
+  emit(event, data) {
+    this.#listeners.get(event)?.forEach(fn => fn(data));
+  }
+}
+
+// ── Singleton ─────────────────────────────────────────
+class Config {
+  static #instance = null;
+  #data = {};
+
+  static getInstance() {
+    return (Config.#instance ??= new Config());
+  }
+
+  set(key, value) { this.#data[key] = value; return this; }
+  get(key, def)   { return this.#data[key] ?? def; }
+}
+
+// ── Utilisation ───────────────────────────────────────
+const bus = new EventEmitter();
+
+const unsub = bus.on("message", data => console.log("📨", data));
+bus.on("error", err => console.error("💥", err));
+
+bus.emit("message", "Hello!");
+bus.emit("message", "World!");
+unsub(); // se désabonner
+bus.emit("message", "Pas reçu"); // ignoré
+
+const cfg = Config.getInstance();
+cfg.set("debug", true).set("port", 3000);
+console.log("Port:", cfg.get("port"));
+console.log("Même instance:", Config.getInstance() === cfg); // true</pre>
+      <div class="out"></div>
+    </div>
+  </div>
+  <div class="navbtns">
+    <button class="nbtn" onclick="prev()"><i class="fa fa-arrow-left"></i> Précédent</button>
+    <button class="nbtn primary" onclick="next()">Suivant <i class="fa fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- ══ Leçon 6 : DOM ══ -->
+<div class="lesson" id="l-6">
+  <div class="lh">
+    <div class="lh-tag">⚡ Leçon 7</div>
+    <h1>DOM Manipulation</h1>
+    <p>Sélectionnez, créez, et animez des éléments HTML — la base des interfaces dynamiques.</p>
+  </div>
+  <div class="sec">
+    <h2>Sélection & Création</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">⚡ JavaScript</span><div class="cb-btns"><button class="cbbtn run" onclick="runCode(this)">▶ Exécuter</button></div></div>
+      <pre>// Simulation des APIs DOM (normalement dans un navigateur)
+const DOM = {
+  elements: {},
+  createElement: (tag, attrs = {}, children = []) => {
+    const el = { tag, attrs, children, handlers: {} };
+    el.setAttribute = (k,v) => el.attrs[k] = v;
+    el.addEventListener = (evt, fn) => el.handlers[evt] = fn;
+    el.textContent = attrs.text || '';
+    el.toString = () => {
+      const a = Object.entries(attrs).map(([k,v]) => `${k}="${v}"`).join(' ');
+      return `<${tag} ${a}>${children.map(c=>typeof c==='string'?c:c.toString()).join('')}</${tag}>`;
+    };
+    return el;
+  }
+};
+
+// Créer une liste dynamique
+function renderList(items) {
+  const ul = DOM.createElement('ul', { class: 'items' });
+  ul.children = items.map((item, i) => {
+    const li = DOM.createElement('li', { 'data-id': i });
+    li.textContent = item;
+    li.addEventListener('click', () => console.log(`Cliqué: ${item}`));
+    return li;
+  });
+  return ul;
+}
+
+const fruits = ["🍎 Pomme", "🍌 Banane", "🍊 Orange"];
+const list = renderList(fruits);
+console.log("HTML généré:\n" + list.toString());
+console.log(`${list.children.length} éléments créés`);
+
+// Event Delegation — un seul listener pour une liste entière
+function delegateEvents(container) {
+  container.addEventListener('click', e => {
+    const action = e.target?.dataset?.action;
+    if (!action) return;
+    const handlers = {
+      delete: id => console.log(`Supprimé: #${id}`),
+      edit:   id => console.log(`Édition:  #${id}`),
+      toggle: id => console.log(`Toggle:   #${id}`),
+    };
+    handlers[action]?.(e.target.dataset.id);
+  });
+  console.log("Délégation configurée ✓ (1 listener pour tout)");
+}
+delegateEvents({ addEventListener: (e, fn) => console.log(`Event '${e}' délégué`) });</pre>
+      <div class="out"></div>
+    </div>
+    <div class="box tip"><strong>💡 Event Delegation</strong>Au lieu d'attacher un listener à chaque élément d'une liste, attachez-en un seul au parent. Plus performant et fonctionne même pour les éléments créés dynamiquement.</div>
+  </div>
+  <div class="navbtns">
+    <button class="nbtn" onclick="prev()"><i class="fa fa-arrow-left"></i> Précédent</button>
+    <button class="nbtn primary" onclick="next()">Suivant <i class="fa fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- ══ Leçon 7 : Fetch ══ -->
+<div class="lesson" id="l-7">
+  <div class="lh">
+    <div class="lh-tag">⚡ Leçon 8 — Finale ⭐</div>
+    <h1>Fetch & APIs REST</h1>
+    <p>Communiquez avec des serveurs — ici avec le backend Cloud IDE Pro lui-même !</p>
+  </div>
+  <div class="sec">
+    <h2>Wrapper fetch professionnel</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">⚡ JavaScript — appelle l'API en direct !</span><div class="cb-btns"><button class="cbbtn run" onclick="runCode(this)">▶ Exécuter</button></div></div>
+      <pre>// Client HTTP robuste
+class APIClient {
+  constructor(baseURL, options = {}) {
+    this.base    = baseURL;
+    this.headers = { 'Content-Type': 'application/json', ...options.headers };
+    this.timeout = options.timeout || 10000;
+  }
+
+  async request(path, options = {}) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), this.timeout);
+
+    try {
+      const res = await fetch(this.base + path, {
+        signal:  ctrl.signal,
+        headers: this.headers,
+        ...options,
+      });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+      return res.json();
+    } catch (err) {
+      if (err.name === 'AbortError') throw new Error('Timeout dépassé');
+      throw err;
+    }
+  }
+
+  get(path)         { return this.request(path); }
+  post(path, body)  { return this.request(path, { method:'POST',  body: JSON.stringify(body) }); }
+  delete(path)      { return this.request(path, { method:'DELETE' }); }
+}
+
+// ── Utilisation avec l'API Cloud IDE ──────────────────
+const api = new APIClient('http://localhost:3000/api');
+
+async function demo() {
+  try {
+    // Stats du serveur
+    const stats = await api.get('/stats');
+    console.log(`✓ Serveur ${stats.status} | ${stats.uptime} | ${stats.memory}`);
+
+    // Exécuter du code via l'API
+    const result = await api.post('/run', {
+      code: `
+        const nums = [1,2,3,4,5,6,7,8,9,10];
+        const sum = nums.reduce((a,b)=>a+b,0);
+        console.log('Somme:', sum);
+        console.log('Pairs:', nums.filter(n=>n%2===0));
+      `,
+      language: 'javascript'
+    });
+    result.output.forEach(line => console.log('  >', line));
+
+    // Analyser du code
+    const analysis = await api.post('/analyze', {
+      code: 'var x = 1; if(x == 1) { console.log(x) }'
+    });
+    console.log(`Analyse: Grade ${analysis.grade} | ${analysis.issues.length} problème(s)`);
+
+  } catch (err) {
+    console.error('Erreur:', err.message);
+  }
+}
+
+demo();</pre>
+      <div class="out"></div>
+    </div>
+    <div class="box tip"><strong>🎉 Félicitations !</strong>Vous avez terminé le parcours JavaScript Avancé ! Ce code appelle réellement l'API de Cloud IDE Pro — lancez <code>node server.js</code> et cliquez Exécuter pour voir les vraies données.</div>
+  </div>
+  <div class="navbtns">
+    <button class="nbtn" onclick="prev()"><i class="fa fa-arrow-left"></i> Précédent</button>
+    <a href="learning.html" class="nbtn primary"><i class="fa fa-graduation-cap"></i> Catalogue</a>
+    <a href="index.html" class="nbtn"><i class="fa fa-code"></i> Pratiquer dans l'IDE</a>
+    <a href="learning-python.html" class="nbtn"><i class="fa fa-arrow-right"></i> Python →</a>
+  </div>
+</div>
+
+</div><!-- /content -->
+</div><!-- /layout -->
+
+<script>
+const API = 'http://localhost:3000/api';
+let cur = 0;
+const N = 8;
+const completed = new Set();
+
+function goLesson(n) {
+  document.querySelectorAll('.lesson').forEach(l => l.classList.remove('active'));
+  document.querySelectorAll('.sb-item').forEach(s => s.classList.remove('active'));
+  document.getElementById(`l-${n}`).classList.add('active');
+  document.getElementById(`si-${n}`).classList.add('active');
+  cur = n;
+  const pct = Math.round((n + 1) / N * 100);
+  document.getElementById('prog').style.width = pct + '%';
+  document.getElementById('prog-lbl').textContent = `Leçon ${n+1} / ${N} — ${pct}%`;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function next() {
+  completed.add(cur);
+  const si = document.getElementById(`si-${cur}`);
+  si.classList.add('done');
+  si.querySelector('.si-dot').style.background = 'var(--green)';
+  const db = document.getElementById(`db-${cur}`);
+  if (db) db.classList.add('show');
+  if (cur < N - 1) goLesson(cur + 1);
+}
+
+function prev() { if (cur > 0) goLesson(cur - 1); }
+
+async function runCode(btn) {
+  const block = btn.closest('.cb');
+  const code = block.querySelector('pre').textContent;
+  const out = block.querySelector('.out');
+  out.innerHTML = '<span class="o-info">⏳ Exécution…</span>';
+  out.classList.add('show');
+
+  // Try API first, fallback to local
+  try {
+    const r = await fetch(API + '/run', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, language: 'javascript' }),
+      signal: AbortSignal.timeout(8000)
+    });
+    const d = await r.json();
+    out.innerHTML = [
+      ...(d.output || []).map(l => `<div class="o-ok">${escHtml(l)}</div>`),
+      ...(d.errors || []).map(l => `<div class="o-err">${escHtml(l)}</div>`),
+    ].join('') || '<span class="o-info">✓ Exécuté (pas de sortie)</span>';
+    out.innerHTML += `<div class="o-info" style="opacity:.4;font-size:10px;margin-top:4px">⏱ ${d.duration} via API</div>`;
+  } catch {
+    // Local fallback
+    const logs = [], errs = [];
+    const orig = console.log, origErr = console.error;
+    console.log = (...a) => logs.push(a.map(String).join(' '));
+    console.error = (...a) => errs.push(a.map(String).join(' '));
+    try {
+      const r = eval(code);
+      if (r !== undefined) logs.push('→ ' + JSON.stringify(r));
+    } catch(e) { errs.push(e.constructor.name + ': ' + e.message); }
+    console.log = orig; console.error = origErr;
+    out.innerHTML = [
+      ...logs.map(l => `<div class="o-ok">${escHtml(l)}</div>`),
+      ...errs.map(l => `<div class="o-err">${escHtml(l)}</div>`),
+    ].join('') || '<span class="o-info">✓ Exécuté (mode local)</span>';
+  }
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function copyCode(btn) {
+  const code = btn.closest('.cb').querySelector('pre').textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    btn.textContent = '✓ Copié!';
+    setTimeout(() => btn.textContent = 'Copier', 2000);
+  });
+}
+
+function quiz(el, type) {
+  if (document.querySelector('.qopt.correct, .qopt.wrong')) return;
+  el.classList.add(type, 'locked');
+  document.querySelectorAll('.qopt').forEach(o => o.classList.add('locked'));
+  document.querySelector('.qfb')?.classList.add('show');
+}
+
+function openIDE(n) {
+  const examples = [
+    "// Variables & Types\nconst PI = 3.14159;\nconst user = { nom: 'Alice', age: 30 };\nconsole.log(`Bonjour ${user.nom}, PI = ${PI}`);\n\nlet score = 0;\nscore += 10;\nconsole.log('Score:', score);\n\n// Destructuration\nconst { nom, age } = user;\nconsole.log(nom, age);",
+  ];
+  localStorage.setItem('ide_preload_code', examples[n] || '');
+  window.location.href = 'index.html';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard — Cloud IDE Pro v5</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;600;800&display=swap');
+:root{
+  --bg:#09090f;--panel:#111118;--p2:#17171f;--p3:#1e1e28;
+  --border:#252535;--accent:#6c63ff;--accent2:#9d97ff;
+  --green:#00d97e;--red:#ff4d6d;--yellow:#ffd166;--blue:#38bdf8;
+  --orange:#fb923c;--text:#e2e2f0;--muted:#6060a0;
+  --font:'Syne',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;display:flex;flex-direction:column}
+/* Nav */
+.nav{height:52px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:8px;flex-shrink:0}
+.logo{font-weight:800;font-size:15px;color:var(--accent2);margin-right:8px;letter-spacing:-0.5px}
+.nl{padding:5px 12px;border-radius:7px;color:var(--muted);text-decoration:none;font-size:13px;transition:.15s;display:flex;align-items:center;gap:5px}
+.nl:hover,.nl.active{background:var(--p2);color:var(--text)}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.sdot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.sdot.on{background:var(--green);box-shadow:0 0 8px var(--green)}
+.stxt{font-size:12px;color:var(--muted)}
+/* Layout */
+.layout{display:flex;flex:1;overflow:hidden}
+.sidebar{width:200px;background:var(--panel);border-right:1px solid var(--border);padding:16px 0;flex-shrink:0}
+.sitem{display:flex;align-items:center;gap:8px;padding:9px 18px;font-size:13px;color:var(--muted);cursor:pointer;transition:.15s;text-decoration:none}
+.sitem:hover,.sitem.active{background:var(--p2);color:var(--text)}
+.sitem.active{border-right:2px solid var(--accent);color:var(--accent2)}
+.sitem i{width:16px;text-align:center}
+.smain{flex:1;overflow-y:auto;padding:24px}
+/* Grid */
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px}
+/* Cards */
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:18px}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.card-title{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.card-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.ci-purple{background:rgba(108,99,255,.15);color:var(--accent2)}
+.ci-green{background:rgba(0,217,126,.12);color:var(--green)}
+.ci-red{background:rgba(255,77,109,.12);color:var(--red)}
+.ci-yellow{background:rgba(255,209,102,.12);color:var(--yellow)}
+.ci-blue{background:rgba(56,189,248,.12);color:var(--blue)}
+.ci-orange{background:rgba(251,146,60,.12);color:var(--orange)}
+.stat-val{font-size:30px;font-weight:800;line-height:1;margin-bottom:4px;font-family:var(--mono)}
+.stat-sub{font-size:12px;color:var(--muted)}
+.stat-trend{font-size:11px;font-weight:600;margin-top:6px}
+.trend-up{color:var(--green)}.trend-down{color:var(--red)}
+/* Runner status */
+.runner-list{display:flex;flex-direction:column;gap:6px}
+.runner-row{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--p2);border-radius:7px;font-size:13px}
+.runner-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.rdot-on{background:var(--green);box-shadow:0 0 6px var(--green)}
+.rdot-off{background:var(--red)}
+.rdot-local{background:var(--yellow);box-shadow:0 0 6px var(--yellow)}
+.rdot-check{background:var(--muted);animation:pulse .8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.runner-name{font-family:var(--mono);font-size:12px;min-width:80px}
+.runner-status{margin-left:auto;font-size:11px;color:var(--muted)}
+.runner-time{font-family:var(--mono);font-size:11px;color:var(--green)}
+/* Activity log */
+.activity{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow-y:auto}
+.aline{padding:7px 10px;background:var(--p2);border-radius:6px;font-size:12px;display:flex;align-items:center;gap:10px;font-family:var(--mono)}
+.aline .at{color:var(--muted);min-width:45px;font-size:10px}
+.aline.aok{border-left:2px solid var(--green)}
+.aline.aerr{border-left:2px solid var(--red)}
+.aline.ainfo{border-left:2px solid var(--accent)}
+/* Quick actions */
+.qa-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.qa-btn{padding:12px;background:var(--p2);border:1px solid var(--border);border-radius:9px;cursor:pointer;text-align:center;transition:.2s;text-decoration:none;display:block;color:var(--text)}
+.qa-btn:hover{border-color:var(--accent);background:rgba(108,99,255,.08)}
+.qa-btn i{font-size:18px;display:block;margin-bottom:5px;color:var(--accent2)}
+.qa-btn span{font-size:11px;color:var(--muted)}
+/* Mini chart */
+.mini-chart{height:60px;display:flex;align-items:flex-end;gap:3px}
+.bar{flex:1;background:rgba(108,99,255,.4);border-radius:3px 3px 0 0;transition:height .3s;cursor:pointer}
+.bar:hover{background:var(--accent)}
+/* Section title */
+.section-title{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px}
+/* API table */
+.api-table{width:100%;border-collapse:collapse;font-size:12px}
+.api-table th{padding:6px 10px;text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;border-bottom:1px solid var(--border)}
+.api-table td{padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.04);font-family:var(--mono)}
+.api-table tr:last-child td{border-bottom:none}
+.method{padding:2px 7px;border-radius:4px;font-size:10px;font-weight:600}
+.m-get{background:rgba(0,217,126,.15);color:var(--green)}
+.m-post{background:rgba(56,189,248,.15);color:var(--blue)}
+.m-del{background:rgba(255,77,109,.15);color:var(--red)}
+.endpoint{color:var(--accent2)}
+/* Refresh btn */
+.refresh-btn{padding:5px 12px;background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--muted);cursor:pointer;font-size:12px;transition:.15s;font-family:var(--font)}
+.refresh-btn:hover{border-color:var(--accent);color:var(--text)}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <span class="logo">⚡ Cloud IDE Pro</span>
+  <a class="nl" href="accueil.html"><i class="fa fa-home"></i> Accueil</a>
+  <a class="nl" href="index.html"><i class="fa fa-code"></i> IDE</a>
+  <a class="nl active" href="dashboard.html"><i class="fa fa-gauge"></i> Dashboard</a>
+  <a class="nl" href="chat.html"><i class="fa fa-comment"></i> Chat</a>
+  <a class="nl" href="learning.html"><i class="fa fa-graduation-cap"></i> Learning</a>
+  <a class="nl" href="tools.html"><i class="fa fa-wrench"></i> Outils</a>
+  <a class="nl" href="settings.html"><i class="fa fa-cog"></i> Paramètres</a>
+  <div class="nav-right">
+    <span class="sdot" id="sdot"></span>
+    <span class="stxt" id="stxt">Connexion...</span>
+    <button class="refresh-btn" onclick="loadAll()"><i class="fa fa-sync"></i> Actualiser</button>
+  </div>
+</nav>
+
+<div class="layout">
+  <div class="sidebar">
+    <a class="sitem active" href="dashboard.html"><i class="fa fa-gauge"></i> Vue d'ensemble</a>
+    <a class="sitem" href="index.html"><i class="fa fa-code"></i> Éditeur</a>
+    <a class="sitem" href="chat.html"><i class="fa fa-robot"></i> Assistant IA</a>
+    <a class="sitem" href="learning.html"><i class="fa fa-book"></i> Formation</a>
+    <a class="sitem" href="tools.html"><i class="fa fa-tools"></i> Outils</a>
+    <a class="sitem" href="settings.html"><i class="fa fa-sliders-h"></i> Paramètres</a>
+  </div>
+
+  <div class="smain">
+
+    <!-- Stats row -->
+    <div class="grid4">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Uptime</span>
+          <span class="card-icon ci-green"><i class="fa fa-clock"></i></span>
+        </div>
+        <div class="stat-val" id="uptime">—</div>
+        <div class="stat-sub">Serveur actif</div>
+        <div class="stat-trend trend-up"><i class="fa fa-arrow-up"></i> Stable</div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Mémoire</span>
+          <span class="card-icon ci-purple"><i class="fa fa-memory"></i></span>
+        </div>
+        <div class="stat-val" id="mem">—</div>
+        <div class="stat-sub">Heap utilisé</div>
+        <div class="stat-trend" id="mem-trend"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Sessions</span>
+          <span class="card-icon ci-blue"><i class="fa fa-users"></i></span>
+        </div>
+        <div class="stat-val" id="sessions">—</div>
+        <div class="stat-sub">Fichiers actifs</div>
+        <div class="stat-trend trend-up"><i class="fa fa-circle"></i> Actif</div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Node.js</span>
+          <span class="card-icon ci-yellow"><i class="fa fa-server"></i></span>
+        </div>
+        <div class="stat-val" id="nodever" style="font-size:18px;margin-top:5px">—</div>
+        <div class="stat-sub">Version runtime</div>
+        <div class="stat-trend trend-up">0 dépendances npm</div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <!-- Runners Docker -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Runners Docker</span>
+          <span class="card-icon ci-orange"><i class="fa fa-docker"></i></span>
+        </div>
+        <div class="runner-list" id="runners">
+          <div class="runner-row"><span class="runner-dot rdot-check"></span><span class="runner-name">Chargement...</span></div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Actions rapides</span>
+          <span class="card-icon ci-purple"><i class="fa fa-bolt"></i></span>
+        </div>
+        <div class="qa-grid">
+          <a class="qa-btn" href="index.html"><i class="fa fa-code"></i><span>Ouvrir IDE</span></a>
+          <a class="qa-btn" href="chat.html"><i class="fa fa-comment-dots"></i><span>Assistant IA</span></a>
+          <a class="qa-btn" href="learning.html"><i class="fa fa-graduation-cap"></i><span>Apprendre</span></a>
+          <a class="qa-btn" href="tools.html"><i class="fa fa-wrench"></i><span>Outils</span></a>
+          <a class="qa-btn" href="settings.html"><i class="fa fa-cog"></i><span>Paramètres</span></a>
+          <a class="qa-btn" href="accueil.html"><i class="fa fa-home"></i><span>Accueil</span></a>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <!-- API Endpoints -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">API REST (15 endpoints)</span>
+          <span class="card-icon ci-blue"><i class="fa fa-plug"></i></span>
+        </div>
+        <table class="api-table">
+          <thead><tr><th>Méthode</th><th>Route</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><span class="method m-post">POST</span></td><td class="endpoint">/api/run</td><td>Exécuter code</td></tr>
+            <tr><td><span class="method m-post">POST</span></td><td class="endpoint">/api/format</td><td>Formater</td></tr>
+            <tr><td><span class="method m-post">POST</span></td><td class="endpoint">/api/analyze</td><td>Analyser</td></tr>
+            <tr><td><span class="method m-post">POST</span></td><td class="endpoint">/api/ai</td><td>IA actions</td></tr>
+            <tr><td><span class="method m-post">POST</span></td><td class="endpoint">/api/chat</td><td>Chat IA</td></tr>
+            <tr><td><span class="method m-post">POST</span></td><td class="endpoint">/api/github</td><td>GitHub API</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint">/api/runners</td><td>Statut runners</td></tr>
+            <tr><td><span class="method m-get">GET</span></td><td class="endpoint">/api/files</td><td>Liste fichiers</td></tr>
+            <tr><td><span class="method m-del">DEL</span></td><td class="endpoint">/api/files/:n</td><td>Supprimer</td></tr>
+            <tr><td><span class="method m-post">POST</span></td><td class="endpoint">/api/git</td><td>Git ops</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Activity log -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Activité récente</span>
+          <span class="card-icon ci-green"><i class="fa fa-list"></i></span>
+        </div>
+        <div class="activity" id="activity">
+          <div class="aline ainfo"><span class="at">—</span><span>En attente de données...</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bar chart for visualization -->
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Exécutions par langage (session)</span>
+        <span class="card-icon ci-purple"><i class="fa fa-chart-bar"></i></span>
+      </div>
+      <div style="display:flex;gap:20px;align-items:flex-end">
+        <div style="flex:1">
+          <div class="mini-chart" id="lang-chart"></div>
+          <div style="display:flex;gap:3px;margin-top:4px" id="lang-labels"></div>
+        </div>
+        <div id="lang-legend" style="font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:4px"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:3000/api';
+const langs = ['JS','Python','PHP','Java','Go','Ruby','Bash'];
+const colors = ['#6c63ff','#4ec9b0','#9d97ff','#ffd166','#38bdf8','#ff4d6d','#fb923c'];
+const execs = [14, 7, 3, 2, 5, 1, 4]; // demo data
+
+function buildChart() {
+  const chart = document.getElementById('lang-chart');
+  const labels = document.getElementById('lang-labels');
+  const legend = document.getElementById('lang-legend');
+  const max = Math.max(...execs);
+  chart.innerHTML = langs.map((l,i) =>
+    `<div class="bar" style="height:${(execs[i]/max*100)}%;background:${colors[i]}" title="${l}: ${execs[i]}"></div>`
+  ).join('');
+  labels.innerHTML = langs.map((l,i) =>
+    `<div style="flex:1;text-align:center;font-size:9px;color:var(--muted)">${l}</div>`
+  ).join('');
+  legend.innerHTML = langs.map((l,i) =>
+    `<div style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:${colors[i]};display:inline-block"></span>${l}: ${execs[i]}</div>`
+  ).join('');
+}
+
+async function loadStats() {
+  try {
+    const r = await fetch(`${API}/stats`);
+    const d = await r.json();
+    document.getElementById('uptime').textContent = d.uptime || '—';
+    document.getElementById('mem').textContent = d.memory || '—';
+    document.getElementById('sessions').textContent = d.sessions ?? '—';
+    document.getElementById('nodever').textContent = d.node || '—';
+    const mt = document.getElementById('mem-trend');
+    const mb = parseInt(d.memory);
+    mt.className = 'stat-trend ' + (mb > 100 ? 'trend-down' : 'trend-up');
+    mt.innerHTML = (mb > 100 ? '<i class="fa fa-arrow-up"></i> Élevé' : '<i class="fa fa-arrow-down"></i> Normal');
+    // server OK
+    document.getElementById('sdot').className = 'sdot on';
+    document.getElementById('stxt').textContent = 'Serveur OK';
+    logActivity('Statistiques chargées', 'ok');
+  } catch(e) {
+    document.getElementById('sdot').className = 'sdot';
+    document.getElementById('stxt').textContent = 'Hors ligne';
+    logActivity('Serveur inaccessible — lancez node server.js', 'err');
+  }
+}
+
+async function loadRunners() {
+  const el = document.getElementById('runners');
+  try {
+    const r = await fetch(`${API}/runners`);
+    const d = await r.json();
+    el.innerHTML = d.runners.map(runner => {
+      const dotClass = runner.status === 'online' ? 'rdot-on' : runner.status === 'local' ? 'rdot-local' : 'rdot-off';
+      const statusLabel = runner.status === 'online' ? 'En ligne' : runner.status === 'local' ? 'Local' : 'Hors ligne';
+      return `<div class="runner-row">
+        <span class="runner-dot ${dotClass}"></span>
+        <span class="runner-name">${runner.lang}</span>
+        <span class="runner-status">${runner.url ? new URL(runner.url).host : 'sandbox'}</span>
+        <span class="runner-time">${statusLabel}</span>
+      </div>`;
+    }).join('');
+    logActivity(`${d.runners.filter(r=>r.status==='online').length} runners en ligne`, 'ok');
+  } catch(e) {
+    el.innerHTML = '<div class="runner-row"><span class="runner-dot rdot-off"></span><span>Erreur de connexion</span></div>';
+  }
+}
+
+function logActivity(msg, type='info') {
+  const el = document.getElementById('activity');
+  const now = new Date().toLocaleTimeString('fr',{hour:'2-digit',minute:'2-digit'});
+  const cls = type === 'ok' ? 'aok' : type === 'err' ? 'aerr' : 'ainfo';
+  const line = document.createElement('div');
+  line.className = `aline ${cls}`;
+  line.innerHTML = `<span class="at">${now}</span><span>${msg}</span>`;
+  if (el.children.length >= 1 && el.children[0].textContent.includes('En attente')) el.innerHTML = '';
+  el.insertBefore(line, el.firstChild);
+  if (el.children.length > 20) el.removeChild(el.lastChild);
+}
+
+function loadAll() {
+  loadStats();
+  loadRunners();
+}
+
+buildChart();
+loadAll();
+setInterval(loadAll, 30000);
+</script>
+</body>
+</html>

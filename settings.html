@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paramètres — Cloud IDE Pro</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root {
+  --bg: #0f0f0f; --panel: #161616; --panel2: #1e1e1e; --border: #2a2a2a;
+  --accent: #007acc; --green: #4ec9b0; --text: #d4d4d4; --muted: #6b7280;
+  --radius: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; display: flex; min-height: 100vh; }
+
+.sidebar { width: 220px; background: var(--panel); border-right: 1px solid var(--border); padding: 20px 0; flex-shrink: 0; }
+.sidebar .logo { padding: 0 20px 20px; font-weight: 700; font-size: 15px; color: var(--accent); border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.sidebar-nav a { display: flex; align-items: center; gap: 10px; padding: 10px 20px; color: var(--muted); text-decoration: none; font-size: 13px; transition: all .15s; }
+.sidebar-nav a:hover, .sidebar-nav a.active { background: rgba(0,122,204,.1); color: var(--text); border-right: 2px solid var(--accent); }
+.sidebar-nav a i { width: 16px; text-align: center; }
+
+.main { flex: 1; padding: 32px; overflow-y: auto; max-width: 900px; }
+.main h1 { font-size: 20px; margin-bottom: 4px; }
+.main .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 32px; }
+
+.settings-section { margin-bottom: 32px; }
+.section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+
+.setting-row { display: flex; align-items: center; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,.04); gap: 16px; }
+.setting-row:last-child { border-bottom: none; }
+.setting-info { flex: 1; }
+.setting-info .name { font-size: 13px; font-weight: 500; }
+.setting-info .desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.setting-control { flex-shrink: 0; }
+
+/* Toggle */
+.toggle { position: relative; width: 44px; height: 24px; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; inset: 0; background: var(--border); border-radius: 24px; cursor: pointer; transition: .3s; }
+.slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: .3s; }
+input:checked + .slider { background: var(--accent); }
+input:checked + .slider:before { transform: translateX(20px); }
+
+/* Select */
+.setting-select { background: var(--panel2); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; min-width: 160px; outline: none; }
+.setting-select:focus { border-color: var(--accent); }
+
+/* Input */
+.setting-input { background: var(--panel2); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 6px; font-size: 13px; width: 80px; text-align: center; outline: none; }
+.setting-input:focus { border-color: var(--accent); }
+
+/* Shortcut */
+.shortcut-key { display: inline-block; background: var(--panel2); border: 1px solid var(--border); border-radius: 4px; padding: 2px 8px; font-size: 11px; font-family: monospace; color: var(--text); }
+
+/* Theme picker */
+.theme-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.theme-swatch { border-radius: 8px; overflow: hidden; cursor: pointer; border: 2px solid transparent; transition: all .2s; }
+.theme-swatch:hover, .theme-swatch.active { border-color: var(--accent); transform: scale(1.05); }
+.theme-preview { height: 60px; display: grid; grid-template-columns: 30px 1fr; }
+.theme-sidebar { background: #252526; }
+.theme-editor { display: flex; flex-direction: column; gap: 2px; padding: 6px; }
+.theme-line { height: 4px; border-radius: 2px; background: rgba(255,255,255,.15); }
+.theme-label { font-size: 11px; text-align: center; padding: 4px; background: var(--panel2); color: var(--muted); }
+
+/* Font picker */
+.font-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.font-option { padding: 6px 12px; background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-size: 12px; transition: all .2s; }
+.font-option:hover, .font-option.active { border-color: var(--accent); color: var(--accent); }
+
+/* Save bar */
+.save-bar { position: fixed; bottom: 0; left: 220px; right: 0; background: var(--panel); border-top: 1px solid var(--border); padding: 12px 32px; display: flex; align-items: center; gap: 12px; }
+.btn { padding: 8px 20px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; transition: all .2s; }
+.btn-primary { background: var(--accent); color: white; }
+.btn-primary:hover { filter: brightness(1.1); }
+.btn-secondary { background: var(--panel2); border: 1px solid var(--border); color: var(--text); }
+.save-msg { color: var(--green); font-size: 13px; display: none; }
+.save-msg.show { display: inline; }
+
+/* Nav back */
+.back-nav { padding: 12px 20px 20px; }
+.back-nav a { color: var(--muted); text-decoration: none; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+.back-nav a:hover { color: var(--text); }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo">⚡ Cloud IDE</div>
+  <div class="back-nav"><a href="dashboard.html"><i class="fa fa-arrow-left"></i> Dashboard</a></div>
+  <nav class="sidebar-nav">
+    <a href="#editor" class="active"><i class="fa fa-code"></i> Éditeur</a>
+    <a href="#theme"><i class="fa fa-palette"></i> Thème</a>
+    <a href="#shortcuts"><i class="fa fa-keyboard"></i> Raccourcis</a>
+    <a href="#terminal"><i class="fa fa-terminal"></i> Terminal</a>
+    <a href="#server"><i class="fa fa-server"></i> Serveur</a>
+    <a href="#about"><i class="fa fa-info-circle"></i> À propos</a>
+  </nav>
+</div>
+
+<div class="main">
+  <h1>⚙️ Paramètres</h1>
+  <p class="subtitle">Personnalisez votre environnement Cloud IDE Pro</p>
+
+  <!-- Éditeur -->
+  <div class="settings-section" id="editor">
+    <div class="section-title">Éditeur de code</div>
+
+    <div class="setting-row">
+      <div class="setting-info"><div class="name">Taille de la police</div><div class="desc">Taille en pixels de la police dans l'éditeur</div></div>
+      <div class="setting-control"><input class="setting-input" type="number" id="font-size" value="14" min="10" max="28" onchange="saveSetting('fontSize', this.value)"></div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-info"><div class="name">Famille de police</div><div class="desc">Police monospace pour le code</div></div>
+      <div class="setting-control">
+        <div class="font-options">
+          <div class="font-option active" onclick="selectFont(this,'Cascadia Code')" style="font-family:'Cascadia Code'">Cascadia Code</div>
+          <div class="font-option" onclick="selectFont(this,'Fira Code')" style="font-family:'Fira Code'">Fira Code</div>
+          <div class="font-option" onclick="selectFont(this,'Consolas')" style="font-family:Consolas">Consolas</div>
+          <div class="font-option" onclick="selectFont(this,'JetBrains Mono')" style="font-family:'JetBrains Mono'">JetBrains Mono</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-info"><div class="name">Taille de tabulation</div><div class="desc">Nombre d'espaces par tabulation</div></div>
+      <div class="setting-control">
+        <select class="setting-select" id="tab-size" onchange="saveSetting('tabSize', this.value)">
+          <option value="2" selected>2 espaces</option>
+          <option value="4">4 espaces</option>
+          <option value="8">8 espaces</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-info"><div class="name">Auto-complétion</div><div class="desc">Activer les suggestions automatiques</div></div>
+      <div class="setting-control"><label class="toggle"><input type="checkbox" id="autocomplete" checked onchange="saveSetting('autocomplete', this.checked)"><span class="slider"></span></label></div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-info"><div class="name">Ligature de police</div><div class="desc">Activer les ligatures (→ ≥ ≤ ...)</div></div>
+      <div class="setting-control"><label class="toggle"><input type="checkbox" id="ligatures" checked onchange="saveSetting('ligatures', this.checked)"><span class="slider"></span></label></div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-info"><div class="name">Retour à la ligne</div><div class="desc">Couper les lignes longues</div></div>
+      <div class="setting-control"><label class="toggle"><input type="checkbox" id="word-wrap" onchange="saveSetting('wordWrap', this.checked)"><span class="slider"></span></label></div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-info"><div class="name">Numéros de ligne</div><div class="desc">Afficher les numéros de ligne</div></div>
+      <div class="setting-control"><label class="toggle"><input type="checkbox" id="line-numbers" checked onchange="saveSetting('lineNumbers', this.checked)"><span class="slider"></span></label></div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-info"><div class="name">Sauvegarde automatique</div><div class="desc">Sauvegarder toutes les 30 secondes</div></div>
+      <div class="setting-control"><label class="toggle"><input type="checkbox" id="autosave" checked onchange="saveSetting('autosave', this.checked)"><span class="slider"></span></label></div>
+    </div>
+  </div>
+
+  <!-- Thème -->
+  <div class="settings-section" id="theme">
+    <div class="section-title">Thème de l'éditeur</div>
+    <div class="theme-grid" id="theme-grid">
+      <div class="theme-swatch active" onclick="selectTheme(this,'monokai')" data-theme="monokai">
+        <div class="theme-preview" style="background:#272822"><div class="theme-sidebar"></div><div class="theme-editor"><div class="theme-line" style="width:80%;background:#a6e22e"></div><div class="theme-line" style="width:60%;background:#66d9e8"></div><div class="theme-line" style="width:70%;background:#e6db74"></div></div></div>
+        <div class="theme-label">Monokai</div>
+      </div>
+      <div class="theme-swatch" onclick="selectTheme(this,'github')" data-theme="github">
+        <div class="theme-preview" style="background:#fff"><div class="theme-sidebar" style="background:#f5f5f5"></div><div class="theme-editor"><div class="theme-line" style="width:80%;background:#d73a49"></div><div class="theme-line" style="width:60%;background:#6f42c1"></div><div class="theme-line" style="width:70%;background:#032f62"></div></div></div>
+        <div class="theme-label" style="background:#f5f5f5;color:#333">GitHub</div>
+      </div>
+      <div class="theme-swatch" onclick="selectTheme(this,'dracula')" data-theme="dracula">
+        <div class="theme-preview" style="background:#282a36"><div class="theme-sidebar" style="background:#21222c"></div><div class="theme-editor"><div class="theme-line" style="width:80%;background:#ff79c6"></div><div class="theme-line" style="width:60%;background:#8be9fd"></div><div class="theme-line" style="width:70%;background:#f1fa8c"></div></div></div>
+        <div class="theme-label" style="background:#21222c;color:#ccc">Dracula</div>
+      </div>
+      <div class="theme-swatch" onclick="selectTheme(this,'nord_dark')" data-theme="nord_dark">
+        <div class="theme-preview" style="background:#2e3440"><div class="theme-sidebar" style="background:#272c36"></div><div class="theme-editor"><div class="theme-line" style="width:80%;background:#88c0d0"></div><div class="theme-line" style="width:60%;background:#a3be8c"></div><div class="theme-line" style="width:70%;background:#ebcb8b"></div></div></div>
+        <div class="theme-label" style="background:#272c36;color:#ccc">Nord</div>
+      </div>
+      <div class="theme-swatch" onclick="selectTheme(this,'solarized_dark')" data-theme="solarized_dark">
+        <div class="theme-preview" style="background:#002b36"><div class="theme-sidebar" style="background:#073642"></div><div class="theme-editor"><div class="theme-line" style="width:80%;background:#268bd2"></div><div class="theme-line" style="width:60%;background:#859900"></div><div class="theme-line" style="width:70%;background:#b58900"></div></div></div>
+        <div class="theme-label" style="background:#073642;color:#93a1a1">Solarized Dark</div>
+      </div>
+      <div class="theme-swatch" onclick="selectTheme(this,'tomorrow_night_eighties')" data-theme="tomorrow_night_eighties">
+        <div class="theme-preview" style="background:#2d2d2d"><div class="theme-sidebar" style="background:#262626"></div><div class="theme-editor"><div class="theme-line" style="width:80%;background:#f99157"></div><div class="theme-line" style="width:60%;background:#66cccc"></div><div class="theme-line" style="width:70%;background:#ffcc66"></div></div></div>
+        <div class="theme-label" style="background:#262626;color:#ccc">Tomorrow 80s</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Raccourcis -->
+  <div class="settings-section" id="shortcuts">
+    <div class="section-title">Raccourcis clavier</div>
+    <div class="setting-row"><div class="setting-info"><div class="name">Exécuter le code</div></div><div class="setting-control"><span class="shortcut-key">Ctrl</span> + <span class="shortcut-key">Enter</span></div></div>
+    <div class="setting-row"><div class="setting-info"><div class="name">Sauvegarder</div></div><div class="setting-control"><span class="shortcut-key">Ctrl</span> + <span class="shortcut-key">S</span></div></div>
+    <div class="setting-row"><div class="setting-info"><div class="name">Formater le code</div></div><div class="setting-control"><span class="shortcut-key">Ctrl</span> + <span class="shortcut-key">Shift</span> + <span class="shortcut-key">F</span></div></div>
+    <div class="setting-row"><div class="setting-info"><div class="name">Analyser le code</div></div><div class="setting-control"><span class="shortcut-key">Ctrl</span> + <span class="shortcut-key">Shift</span> + <span class="shortcut-key">A</span></div></div>
+    <div class="setting-row"><div class="setting-info"><div class="name">Focus terminal</div></div><div class="setting-control"><span class="shortcut-key">Ctrl</span> + <span class="shortcut-key">P</span></div></div>
+    <div class="setting-row"><div class="setting-info"><div class="name">Nouveau fichier</div></div><div class="setting-control"><span class="shortcut-key">Ctrl</span> + <span class="shortcut-key">N</span></div></div>
+  </div>
+
+  <!-- Terminal -->
+  <div class="settings-section" id="terminal">
+    <div class="section-title">Terminal intégré</div>
+    <div class="setting-row">
+      <div class="setting-info"><div class="name">Shell par défaut</div><div class="desc">Interpréteur de commandes</div></div>
+      <div class="setting-control">
+        <select class="setting-select" id="shell" onchange="saveSetting('shell', this.value)">
+          <option value="bash" selected>Bash</option>
+          <option value="zsh">Zsh</option>
+          <option value="powershell">PowerShell</option>
+          <option value="cmd">CMD</option>
+        </select>
+      </div>
+    </div>
+    <div class="setting-row">
+      <div class="setting-info"><div class="name">Hauteur du terminal</div><div class="desc">Hauteur initiale en pixels</div></div>
+      <div class="setting-control"><input class="setting-input" type="number" id="terminal-height" value="200" min="100" max="500" onchange="saveSetting('terminalHeight', this.value)"></div>
+    </div>
+    <div class="setting-row">
+      <div class="setting-info"><div class="name">Effacer au démarrage</div><div class="desc">Vider le terminal à chaque session</div></div>
+      <div class="setting-control"><label class="toggle"><input type="checkbox" id="clear-on-start" onchange="saveSetting('clearOnStart', this.checked)"><span class="slider"></span></label></div>
+    </div>
+  </div>
+
+  <!-- Serveur -->
+  <div class="settings-section" id="server">
+    <div class="section-title">Connexion serveur backend</div>
+    <div class="setting-row">
+      <div class="setting-info"><div class="name">URL du serveur</div><div class="desc">Adresse de l'API backend</div></div>
+      <div class="setting-control"><input class="setting-input" type="text" id="server-url" value="http://localhost:3000" style="width:220px" onchange="saveSetting('serverUrl', this.value)"></div>
+    </div>
+    <div class="setting-row">
+      <div class="setting-info"><div class="name">Timeout des requêtes</div><div class="desc">Délai maximum en secondes</div></div>
+      <div class="setting-control"><input class="setting-input" type="number" id="req-timeout" value="10" min="1" max="60" onchange="saveSetting('reqTimeout', this.value)"></div>
+    </div>
+    <div class="setting-row">
+      <div class="setting-info"><div class="name">Reconnexion auto</div><div class="desc">Retenter si le serveur est indisponible</div></div>
+      <div class="setting-control"><label class="toggle"><input type="checkbox" id="auto-reconnect" checked onchange="saveSetting('autoReconnect', this.checked)"><span class="slider"></span></label></div>
+    </div>
+    <div class="setting-row" style="padding-top:8px">
+      <div class="setting-info"><div class="name">Statut</div></div>
+      <div class="setting-control" id="conn-status" style="font-size:12px;color:var(--muted)">Vérification...</div>
+    </div>
+  </div>
+
+  <!-- À propos -->
+  <div class="settings-section" id="about">
+    <div class="section-title">À propos</div>
+    <div class="setting-row"><div class="setting-info"><div class="name">Version</div></div><div class="setting-control" style="font-size:13px;font-family:monospace;color:var(--green)">v4.0.0</div></div>
+    <div class="setting-row"><div class="setting-info"><div class="name">Éditeur</div></div><div class="setting-control" style="font-size:13px;color:var(--muted)">Ace Editor 1.23.4</div></div>
+    <div class="setting-row"><div class="setting-info"><div class="name">Backend</div></div><div class="setting-control" style="font-size:13px;color:var(--muted)">Node.js + Express</div></div>
+    <div class="setting-row"><div class="setting-info"><div class="name">Licence</div></div><div class="setting-control" style="font-size:13px;color:var(--muted)">MIT</div></div>
+    <div class="setting-row" style="padding-top:8px">
+      <button class="btn btn-secondary" onclick="resetSettings()"><i class="fa fa-undo"></i> Réinitialiser les paramètres</button>
+    </div>
+  </div>
+
+  <div style="height:60px"></div>
+</div>
+
+<!-- Save bar -->
+<div class="save-bar">
+  <button class="btn btn-primary" onclick="saveAll()"><i class="fa fa-save"></i> Appliquer</button>
+  <button class="btn btn-secondary" onclick="window.location.href='index.html'"><i class="fa fa-arrow-left"></i> Retour à l'IDE</button>
+  <span class="save-msg" id="save-msg">✓ Paramètres sauvegardés</span>
+</div>
+
+<script>
+// Load settings from localStorage
+function loadSettings() {
+  const s = JSON.parse(localStorage.getItem('ideSettings') || '{}');
+  if (s.fontSize) document.getElementById('font-size').value = s.fontSize;
+  if (s.tabSize) document.getElementById('tab-size').value = s.tabSize;
+  if (s.theme) {
+    document.querySelectorAll('.theme-swatch').forEach(el => {
+      el.classList.toggle('active', el.dataset.theme === s.theme);
+    });
+  }
+  if (s.serverUrl) document.getElementById('server-url').value = s.serverUrl;
+  checkServerConnection();
+}
+
+function saveSetting(key, value) {
+  const s = JSON.parse(localStorage.getItem('ideSettings') || '{}');
+  s[key] = value;
+  localStorage.setItem('ideSettings', JSON.stringify(s));
+}
+
+function saveAll() {
+  const s = {
+    fontSize: document.getElementById('font-size').value,
+    tabSize: document.getElementById('tab-size').value,
+    autocomplete: document.getElementById('autocomplete').checked,
+    wordWrap: document.getElementById('word-wrap').checked,
+    lineNumbers: document.getElementById('line-numbers').checked,
+    autosave: document.getElementById('autosave').checked,
+    ligatures: document.getElementById('ligatures').checked,
+    shell: document.getElementById('shell').value,
+    serverUrl: document.getElementById('server-url').value,
+    autoReconnect: document.getElementById('auto-reconnect').checked
+  };
+  const activeTheme = document.querySelector('.theme-swatch.active');
+  if (activeTheme) s.theme = activeTheme.dataset.theme;
+  const activeFont = document.querySelector('.font-option.active');
+  if (activeFont) s.font = activeFont.textContent;
+
+  localStorage.setItem('ideSettings', JSON.stringify(s));
+  const msg = document.getElementById('save-msg');
+  msg.classList.add('show');
+  setTimeout(() => msg.classList.remove('show'), 2500);
+}
+
+function resetSettings() {
+  if (!confirm('Réinitialiser tous les paramètres ?')) return;
+  localStorage.removeItem('ideSettings');
+  location.reload();
+}
+
+function selectTheme(el, theme) {
+  document.querySelectorAll('.theme-swatch').forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+  saveSetting('theme', theme);
+}
+
+function selectFont(el, font) {
+  document.querySelectorAll('.font-option').forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+  saveSetting('font', font);
+}
+
+async function checkServerConnection() {
+  const url = document.getElementById('server-url').value;
+  const el = document.getElementById('conn-status');
+  try {
+    const r = await fetch(url + '/health', { signal: AbortSignal.timeout(3000) });
+    if (r.ok) { el.textContent = '✓ Connecté'; el.style.color = 'var(--green)'; }
+    else throw new Error();
+  } catch {
+    el.textContent = '✗ Déconnecté (démarrez le serveur avec npm start)';
+    el.style.color = 'var(--red)';
+  }
+}
+
+// Sidebar active highlighting
+document.querySelectorAll('.sidebar-nav a').forEach(a => {
+  a.addEventListener('click', () => {
+    document.querySelectorAll('.sidebar-nav a').forEach(x => x.classList.remove('active'));
+    a.classList.add('active');
+  });
+});
+
+loadSettings();
+</script>
+</body>
+</html>

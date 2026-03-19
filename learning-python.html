@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Python Avancé — Cloud IDE Pro</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap');
+:root{--bg:#0d1117;--panel:#161b22;--p2:#21262d;--border:#30363d;--accent:#3fb950;--accent2:#58d068;--blue:#79c0ff;--yellow:#e3b341;--red:#f85149;--text:#c9d1d9;--muted:#8b949e;--mono:'IBM Plex Mono',Consolas,monospace;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh}
+.nav{background:var(--panel);border-bottom:1px solid var(--border);padding:0 24px;height:52px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:100}
+.nav .logo{font-weight:800;font-size:16px;color:var(--accent);margin-right:12px}
+.nl{padding:6px 12px;border-radius:6px;color:var(--muted);text-decoration:none;font-size:13px;transition:all .15s}
+.nl:hover{background:var(--p2);color:var(--text)}
+.nl.back{margin-left:auto;display:flex;align-items:center;gap:6px}
+.docker-badge{background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.3);color:var(--accent);border-radius:6px;padding:3px 10px;font-size:11px;font-family:var(--mono)}
+.layout{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 52px);max-width:1400px;margin:0 auto}
+.sb{background:var(--panel);border-right:1px solid var(--border);padding:20px 0;position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto}
+.sb::-webkit-scrollbar{width:4px}.sb::-webkit-scrollbar-thumb{background:var(--border)}
+.sb-title{padding:0 20px 14px;font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--muted)}
+.sb-section{padding:8px 20px 4px;font-size:10px;text-transform:uppercase;letter-spacing:2px;color:var(--border);margin-top:8px}
+.sb-item{display:flex;align-items:center;gap:10px;padding:10px 20px;cursor:pointer;font-size:13px;color:var(--muted);transition:all .15s;border-right:2px solid transparent}
+.sb-item:hover{background:var(--p2);color:var(--text)}
+.sb-item.active{background:rgba(63,185,80,.07);color:var(--accent);border-right-color:var(--accent)}
+.sb-item.done{color:var(--accent)}.sb-item.done .dot{background:var(--accent)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--border);flex-shrink:0}
+.content{padding:32px 40px;max-width:900px}
+.lesson{display:none}.lesson.active{display:block}
+.prog-bar{height:3px;background:var(--border);border-radius:2px;margin-bottom:20px;overflow:hidden}
+.prog-fill{height:100%;background:var(--accent);transition:width .4s}
+.prog-lbl{font-size:11px;color:var(--muted);margin-top:4px;margin-bottom:20px}
+.lh{margin-bottom:32px}.lh-tag{display:inline-block;background:rgba(63,185,80,.12);color:var(--accent);border:1px solid rgba(63,185,80,.3);border-radius:20px;padding:3px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
+.lh h1{font-size:28px;font-weight:800;line-height:1.2;margin-bottom:8px}
+.lh p{color:var(--muted);font-size:15px;line-height:1.8}
+.sec{margin-bottom:38px}
+.sec h2{font-size:17px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.sec h2::before{content:'';display:block;width:4px;height:20px;background:var(--accent);border-radius:2px;flex-shrink:0}
+.sec p{color:var(--muted);line-height:1.8;margin-bottom:12px;font-size:14px}
+.sec ul{padding-left:20px;color:var(--muted);font-size:14px;line-height:2.2}
+.cb{background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin:14px 0}
+.cb-head{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:var(--p2);border-bottom:1px solid var(--border)}
+.cb-lang{font-size:11px;color:var(--muted);font-family:var(--mono);display:flex;align-items:center;gap:8px}
+.docker-tag{background:rgba(63,185,80,.15);color:var(--accent);border-radius:4px;padding:1px 7px;font-size:10px}
+.cb-btns{display:flex;gap:6px}
+.cbbtn{padding:3px 10px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:11px;transition:all .15s;font-family:var(--mono)}
+.cbbtn:hover{border-color:var(--accent);color:var(--accent)}
+.cbbtn.run:hover{background:var(--accent);color:#0d1117;border-color:var(--accent)}
+pre{padding:18px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.85;color:#c9d1d9}
+.out{background:#010409;border-top:1px solid var(--border);padding:10px 16px;font-family:var(--mono);font-size:12px;min-height:28px;max-height:200px;overflow-y:auto;display:none}
+.out.show{display:block}
+.o-ok{color:var(--accent)}.o-err{color:var(--red)}.o-info{color:var(--blue)}.o-warn{color:var(--yellow)}
+.box{border-radius:8px;padding:14px 18px;margin:14px 0;font-size:13px;line-height:1.8;border-left:3px solid}
+.box.tip{background:rgba(63,185,80,.06);border-color:var(--accent)}
+.box.warn{background:rgba(248,81,73,.06);border-color:var(--red)}
+.box.info{background:rgba(121,192,255,.06);border-color:var(--blue)}
+.box strong{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;opacity:.7}
+code{background:var(--p2);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-family:var(--mono);font-size:12px;color:var(--accent)}
+.navbtns{display:flex;gap:10px;margin-top:40px;padding-top:24px;border-top:1px solid var(--border);flex-wrap:wrap}
+.nbtn{padding:10px 20px;border-radius:8px;border:1px solid var(--border);background:var(--p2);color:var(--text);cursor:pointer;font-size:13px;font-family:'Syne',sans-serif;transition:all .2s;display:flex;align-items:center;gap:8px;text-decoration:none}
+.nbtn:hover{border-color:var(--accent);color:var(--accent)}
+.nbtn.primary{background:var(--accent);color:#0d1117;border-color:var(--accent);font-weight:700}
+.nbtn.primary:hover{filter:brightness(1.1)}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <span class="logo">🐍 Python</span>
+  <a class="nl" href="learning.html">Catalogue</a>
+  <a class="nl" href="index.html">IDE</a>
+  <a class="nl" href="chat.html">💬 Chat</a>
+  <span class="docker-badge">🐳 Docker Runner</span>
+  <a class="nl back" href="learning.html"><i class="fa fa-arrow-left"></i> Retour</a>
+</nav>
+
+<div class="layout">
+<div class="sb">
+  <div class="sb-title">Python Avancé</div>
+  <div class="sb-section">Fondations</div>
+  <div class="sb-item active" onclick="go(0)" id="si-0"><div class="dot"></div>Syntaxe & Types</div>
+  <div class="sb-item" onclick="go(1)" id="si-1"><div class="dot"></div>Listes & Dict</div>
+  <div class="sb-item" onclick="go(2)" id="si-2"><div class="dot"></div>Fonctions & Lambda</div>
+  <div class="sb-section">Avancé</div>
+  <div class="sb-item" onclick="go(3)" id="si-3"><div class="dot"></div>Classes & OOP</div>
+  <div class="sb-item" onclick="go(4)" id="si-4"><div class="dot"></div>Générateurs</div>
+  <div class="sb-item" onclick="go(5)" id="si-5"><div class="dot"></div>Décorateurs</div>
+  <div class="sb-section">Data & IA</div>
+  <div class="sb-item" onclick="go(6)" id="si-6"><div class="dot"></div>Traitement données</div>
+  <div class="sb-item" onclick="go(7)" id="si-7"><div class="dot"></div>AsyncIO & Requests</div>
+</div>
+
+<div class="content">
+<div class="prog-bar"><div class="prog-fill" id="prog" style="width:12%"></div></div>
+<div class="prog-lbl" id="prog-lbl">Leçon 1 / 8 — Code exécuté dans Docker 🐳</div>
+
+<!-- L0 -->
+<div class="lesson active" id="l-0">
+  <div class="lh">
+    <div class="lh-tag">🐍 Leçon 1</div>
+    <h1>Syntaxe & Types Python</h1>
+    <p>Python est célèbre pour sa syntaxe lisible. Ces exemples s'exécutent dans un <strong>container Docker Python 3.12 isolé</strong>.</p>
+  </div>
+  <div class="box info"><strong>🐳 Docker Runner</strong>Chaque exécution se fait dans un container Docker Python 3.12 isolé. Si Docker n'est pas démarré, le code s'exécute via l'API Node.js en fallback.</div>
+  <div class="sec">
+    <h2>Types & Variables</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">🐍 Python 3.12 <span class="docker-tag">Docker</span></span><div class="cb-btns"><button class="cbbtn run" onclick="runPy(this)">▶ Exécuter</button><button class="cbbtn" onclick="copyCode(this)">Copier</button></div></div>
+      <pre># Types de base Python
+nom     = "Alice"           # str
+age     = 30                # int
+taille  = 1.75              # float
+actif   = True              # bool
+rien    = None              # NoneType
+
+# f-strings (Python 3.6+)
+print(f"Bonjour {nom}, {age} ans, {taille}m")
+print(f"Type: {type(age).__name__}")
+
+# Opérateurs Python spécifiques
+print(10 // 3)    # division entière: 3
+print(10 ** 3)    # puissance: 1000
+print(10 % 3)     # modulo: 1
+
+# Unpacking
+a, b, c = 1, 2, 3
+print(f"a={a}, b={b}, c={c}")
+
+# Swap élégant
+a, b = b, a
+print(f"Après swap: a={a}, b={b}")
+
+# Walrus operator := (Python 3.8+)
+nums = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+if (n := len(nums)) > 5:
+    print(f"Liste longue: {n} éléments")</pre>
+      <div class="out"></div>
+    </div>
+  </div>
+  <div class="sec">
+    <h2>Conditions & Boucles</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">🐍 Python 3.12 <span class="docker-tag">Docker</span></span><div class="cb-btns"><button class="cbbtn run" onclick="runPy(this)">▶ Exécuter</button></div></div>
+      <pre># Match/case (Python 3.10+) — comme switch
+def evaluer_note(note):
+    match note:
+        case n if n >= 90: return "A - Excellent"
+        case n if n >= 75: return "B - Bien"
+        case n if n >= 60: return "C - Passable"
+        case _:            return "F - Insuffisant"
+
+for n in [95, 82, 65, 45]:
+    print(f"  {n}: {evaluer_note(n)}")
+
+# for avec enumerate et zip
+fruits   = ["pomme", "banane", "cerise"]
+couleurs = ["rouge", "jaune", "rouge"]
+for i, (fruit, couleur) in enumerate(zip(fruits, couleurs)):
+    print(f"{i+1}. {fruit} ({couleur})")
+
+# Compréhension de liste (list comprehension)
+carres  = [x**2 for x in range(1, 6)]
+pairs   = [x for x in range(20) if x % 2 == 0]
+matrice = [[i * j for j in range(1, 4)] for i in range(1, 4)]
+
+print("Carrés:", carres)
+print("Pairs:", pairs)
+print("Matrice 3x3:")
+for row in matrice:
+    print(" ", row)</pre>
+      <div class="out"></div>
+    </div>
+  </div>
+  <div class="navbtns">
+    <button class="nbtn primary" onclick="next()">Leçon suivante <i class="fa fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- L1 -->
+<div class="lesson" id="l-1">
+  <div class="lh"><div class="lh-tag">🐍 Leçon 2</div><h1>Listes, Dictionnaires & Sets</h1><p>Les structures de données essentielles de Python.</p></div>
+  <div class="sec">
+    <h2>Listes avancées</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">🐍 Python 3.12 <span class="docker-tag">Docker</span></span><div class="cb-btns"><button class="cbbtn run" onclick="runPy(this)">▶ Exécuter</button></div></div>
+      <pre># Slicing
+nums = list(range(10))  # [0,1,2,...,9]
+print("Original:", nums)
+print("3 premiers:", nums[:3])
+print("3 derniers:", nums[-3:])
+print("1 sur 2:", nums[::2])
+print("Inversé:", nums[::-1])
+
+# Méthodes utiles
+scores = [85, 92, 78, 96, 88, 74, 91]
+print(f"\nMin: {min(scores)}, Max: {max(scores)}, Moy: {sum(scores)/len(scores):.1f}")
+
+# sorted avec key
+etudiants = [
+    {"nom": "Alice", "note": 92},
+    {"nom": "Bob",   "note": 78},
+    {"nom": "Carol", "note": 95},
+    {"nom": "Dave",  "note": 85},
+]
+par_note = sorted(etudiants, key=lambda e: e["note"], reverse=True)
+for rang, e in enumerate(par_note, 1):
+    print(f"{rang}. {e['nom']}: {e['note']}")
+
+# List comprehension avancée
+mots = ["hello", "world", "python", "is", "amazing"]
+longs = {m.upper() for m in mots if len(m) > 4}  # set comprehension
+print("\nMots longs:", longs)</pre>
+      <div class="out"></div>
+    </div>
+  </div>
+  <div class="sec">
+    <h2>Dictionnaires</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">🐍 Python 3.12 <span class="docker-tag">Docker</span></span><div class="cb-btns"><button class="cbbtn run" onclick="runPy(this)">▶ Exécuter</button></div></div>
+      <pre>from collections import defaultdict, Counter
+
+# defaultdict — plus de KeyError
+inventory = defaultdict(int)
+achats = ["pomme", "banane", "pomme", "cerise", "banane", "pomme"]
+for item in achats:
+    inventory[item] += 1
+print("Inventaire:", dict(inventory))
+
+# Counter — comptage automatique
+counter = Counter(achats)
+print("Top 2:", counter.most_common(2))
+
+# dict comprehension
+prix = {"pomme": 1.5, "banane": 0.8, "cerise": 3.0}
+TVA  = {k: round(v * 1.2, 2) for k, v in prix.items()}
+print("Prix TTC:", TVA)
+
+# Merge de dicts (Python 3.9+)
+base = {"host": "localhost", "port": 5432}
+extra = {"port": 5433, "db": "mydb"}
+merged = base | extra   # ou {**base, **extra}
+print("Merged:", merged)
+
+# get() avec valeur par défaut
+config = {"debug": True}
+print(config.get("host", "localhost"))  # localhost (clé absente)
+print(config.get("debug", False))       # True</pre>
+      <div class="out"></div>
+    </div>
+  </div>
+  <div class="navbtns">
+    <button class="nbtn" onclick="prev()"><i class="fa fa-arrow-left"></i> Précédent</button>
+    <button class="nbtn primary" onclick="next()">Suivant <i class="fa fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- L2 -->
+<div class="lesson" id="l-2">
+  <div class="lh"><div class="lh-tag">🐍 Leçon 3</div><h1>Fonctions & Lambda</h1><p>Fonctions avancées, *args, **kwargs, et programmation fonctionnelle en Python.</p></div>
+  <div class="sec">
+    <h2>Fonctions avancées</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">🐍 Python 3.12 <span class="docker-tag">Docker</span></span><div class="cb-btns"><button class="cbbtn run" onclick="runPy(this)">▶ Exécuter</button></div></div>
+      <pre># *args et **kwargs
+def creer_rapport(titre, *sections, auteur="Anonyme", **meta):
+    print(f"=== {titre} ===")
+    print(f"Auteur: {auteur}")
+    for k, v in meta.items():
+        print(f"  {k}: {v}")
+    for i, section in enumerate(sections, 1):
+        print(f"{i}. {section}")
+
+creer_rapport(
+    "Rapport annuel",
+    "Introduction", "Méthodes", "Résultats",
+    auteur="Alice",
+    date="2026-03", version="2.0"
+)
+
+# Type hints (Python 3.5+)
+def calculer_imc(poids: float, taille: float) -> dict:
+    imc = poids / taille**2
+    categorie = (
+        "Maigreur" if imc < 18.5 else
+        "Normal"   if imc < 25   else
+        "Surpoids" if imc < 30   else
+        "Obésité"
+    )
+    return {"imc": round(imc, 2), "categorie": categorie}
+
+result = calculer_imc(75, 1.75)
+print(f"\nIMC: {result['imc']} ({result['categorie']})")
+
+# map, filter, reduce
+from functools import reduce
+nums = range(1, 11)
+carres  = list(map(lambda x: x**2, nums))
+impairs = list(filter(lambda x: x % 2 != 0, nums))
+produit = reduce(lambda a, b: a * b, range(1, 6))  # 5! = 120
+
+print("Carrés:", carres)
+print("Impairs:", impairs)
+print("5! =", produit)</pre>
+      <div class="out"></div>
+    </div>
+  </div>
+  <div class="navbtns">
+    <button class="nbtn" onclick="prev()"><i class="fa fa-arrow-left"></i> Précédent</button>
+    <button class="nbtn primary" onclick="next()">Suivant <i class="fa fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- L3 -->
+<div class="lesson" id="l-3">
+  <div class="lh"><div class="lh-tag">🐍 Leçon 4</div><h1>Classes & OOP Python</h1><p>Programmation orientée objet, dataclasses et protocoles Python.</p></div>
+  <div class="sec">
+    <h2>Classes et dataclasses</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">🐍 Python 3.12 <span class="docker-tag">Docker</span></span><div class="cb-btns"><button class="cbbtn run" onclick="runPy(this)">▶ Exécuter</button></div></div>
+      <pre>from dataclasses import dataclass, field
+from typing import ClassVar
+
+@dataclass
+class Produit:
+    nom:   str
+    prix:  float
+    stock: int = 0
+    tags:  list = field(default_factory=list)
+
+    # Variable de classe (partagée)
+    _total: ClassVar[int] = 0
+
+    def __post_init__(self):
+        if self.prix < 0:
+            raise ValueError(f"Prix négatif: {self.prix}")
+        Produit._total += 1
+
+    @property
+    def disponible(self):
+        return self.stock > 0
+
+    def vendre(self, qte=1):
+        if qte > self.stock:
+            raise ValueError("Stock insuffisant")
+        self.stock -= qte
+        return self
+
+    def __str__(self):
+        status = "✓" if self.disponible else "✗"
+        return f"{status} {self.nom}: {self.prix:.2f}€ (stock: {self.stock})"
+
+# Test
+laptop   = Produit("Laptop",  899.0, 5, ["tech", "pro"])
+souris   = Produit("Souris",   29.99, 0)
+
+laptop.vendre(2)
+print(laptop)
+print(souris)
+print(f"Total produits créés: {Produit._total}")
+
+# Héritage
+class ProduitPromo(Produit):
+    def __init__(self, nom, prix, remise, stock=0):
+        super().__init__(nom, prix * (1 - remise/100), stock)
+        self.remise = remise
+        self.prix_original = prix
+
+    def __str__(self):
+        return super().__str__() + f" (-{self.remise}%)"
+
+promo = ProduitPromo("Clavier", 79, 20, 10)
+print(promo)</pre>
+      <div class="out"></div>
+    </div>
+  </div>
+  <div class="navbtns">
+    <button class="nbtn" onclick="prev()"><i class="fa fa-arrow-left"></i> Précédent</button>
+    <button class="nbtn primary" onclick="next()">Suivant <i class="fa fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- L4 -->
+<div class="lesson" id="l-4">
+  <div class="lh"><div class="lh-tag">🐍 Leçon 5</div><h1>Générateurs & Itérateurs</h1><p>Traitez des millions de données avec une mémoire minimale grâce aux générateurs.</p></div>
+  <div class="sec">
+    <h2>Générateurs</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">🐍 Python 3.12 <span class="docker-tag">Docker</span></span><div class="cb-btns"><button class="cbbtn run" onclick="runPy(this)">▶ Exécuter</button></div></div>
+      <pre># Générateur simple
+def fibonacci():
+    a, b = 0, 1
+    while True:
+        yield a
+        a, b = b, a + b
+
+# Prendre les N premiers
+from itertools import islice
+fib = fibonacci()
+premiers_10 = list(islice(fib, 10))
+print("Fibonacci:", premiers_10)
+
+# Generator expression (vs list comprehension)
+# Liste : tout en mémoire
+# Générateur : calcul à la demande
+big_squares_gen  = (x**2 for x in range(1_000_000))  # ~0 mémoire
+big_squares_list = [x**2 for x in range(100)]          # tout en RAM
+
+print("Premiers carrés:", next(big_squares_gen), next(big_squares_gen))
+
+# Pipeline de générateurs — très efficace
+def lire_lignes(texte):
+    for ligne in texte.strip().split('\n'):
+        yield ligne.strip()
+
+def filtrer(lignes, min_len=3):
+    for l in lignes:
+        if len(l) >= min_len:
+            yield l
+
+def transformer(lignes):
+    for l in lignes:
+        yield l.upper()
+
+texte = """
+hello
+hi
+python is amazing
+world
+ok
+generateurs c est puissant
+"""
+pipeline = transformer(filtrer(lire_lignes(texte), min_len=5))
+for ligne in pipeline:
+    print(ligne)</pre>
+      <div class="out"></div>
+    </div>
+  </div>
+  <div class="navbtns">
+    <button class="nbtn" onclick="prev()"><i class="fa fa-arrow-left"></i> Précédent</button>
+    <button class="nbtn primary" onclick="next()">Suivant <i class="fa fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- L5 -->
+<div class="lesson" id="l-5">
+  <div class="lh"><div class="lh-tag">🐍 Leçon 6</div><h1>Décorateurs</h1><p>Les décorateurs sont la fonctionnalité la plus puissante de Python pour modifier le comportement des fonctions.</p></div>
+  <div class="sec">
+    <h2>Décorateurs pratiques</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">🐍 Python 3.12 <span class="docker-tag">Docker</span></span><div class="cb-btns"><button class="cbbtn run" onclick="runPy(this)">▶ Exécuter</button></div></div>
+      <pre>import time
+from functools import wraps, lru_cache
+
+# Décorateur de timer
+def timer(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        result = fn(*args, **kwargs)
+        elapsed = (time.perf_counter() - start) * 1000
+        print(f"⏱ {fn.__name__}: {elapsed:.2f}ms")
+        return result
+    return wrapper
+
+# Décorateur de retry
+def retry(max_attempts=3, delay=0.1):
+    def decorator(fn):
+        @wraps(fn)
+        def wrapper(*args, **kwargs):
+            for attempt in range(max_attempts):
+                try:
+                    return fn(*args, **kwargs)
+                except Exception as e:
+                    if attempt == max_attempts - 1:
+                        raise
+                    print(f"  Tentative {attempt+1} échouée: {e}")
+                    time.sleep(delay)
+        return wrapper
+    return decorator
+
+# lru_cache — mémoization intégrée
+@lru_cache(maxsize=128)
+def fibonacci(n):
+    if n <= 1: return n
+    return fibonacci(n-1) + fibonacci(n-2)
+
+@timer
+def calcul_fib():
+    results = [fibonacci(i) for i in range(20)]
+    return results
+
+results = calcul_fib()
+print("Fib 0-19:", results)
+print("Cache info:", fibonacci.cache_info())
+
+# Décorateur de validation
+def valider_types(**types_attendus):
+    def decorator(fn):
+        @wraps(fn)
+        def wrapper(**kwargs):
+            for param, type_att in types_attendus.items():
+                if param in kwargs and not isinstance(kwargs[param], type_att):
+                    raise TypeError(f"{param} doit être {type_att.__name__}")
+            return fn(**kwargs)
+        return wrapper
+    return decorator
+
+@valider_types(nom=str, age=int)
+def creer_user(nom, age):
+    return f"User: {nom}, {age} ans"
+
+print(creer_user(nom="Alice", age=30))
+try:
+    creer_user(nom="Bob", age="trente")  # TypeError
+except TypeError as e:
+    print(f"Erreur: {e}")</pre>
+      <div class="out"></div>
+    </div>
+  </div>
+  <div class="navbtns">
+    <button class="nbtn" onclick="prev()"><i class="fa fa-arrow-left"></i> Précédent</button>
+    <button class="nbtn primary" onclick="next()">Suivant <i class="fa fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- L6 -->
+<div class="lesson" id="l-6">
+  <div class="lh"><div class="lh-tag">🐍 Leçon 7</div><h1>Traitement de Données</h1><p>Analyse et transformation de données avec Python — CSV, JSON, statistiques.</p></div>
+  <div class="sec">
+    <h2>Manipulation de données</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">🐍 Python 3.12 <span class="docker-tag">Docker</span></span><div class="cb-btns"><button class="cbbtn run" onclick="runPy(this)">▶ Exécuter</button></div></div>
+      <pre>import json, csv, io, statistics
+
+# ── JSON ───────────────────────────────────────────────
+data = [
+    {"nom": "Alice", "score": 92, "ville": "Paris"},
+    {"nom": "Bob",   "score": 78, "ville": "Lyon"},
+    {"nom": "Carol", "score": 95, "ville": "Paris"},
+    {"nom": "Dave",  "score": 85, "ville": "Lyon"},
+    {"nom": "Eve",   "score": 88, "ville": "Paris"},
+]
+
+json_str = json.dumps(data, ensure_ascii=False, indent=2)
+parsed   = json.loads(json_str)
+print(f"JSON: {len(parsed)} entrées")
+
+# ── Statistiques ───────────────────────────────────────
+scores = [d["score"] for d in data]
+print(f"Moyenne: {statistics.mean(scores):.1f}")
+print(f"Médiane: {statistics.median(scores)}")
+print(f"Écart-type: {statistics.stdev(scores):.2f}")
+
+# ── Grouper et agréger ─────────────────────────────────
+from itertools import groupby
+
+par_ville = {}
+for d in data:
+    par_ville.setdefault(d["ville"], []).append(d["score"])
+
+print("\nStats par ville:")
+for ville, sc in par_ville.items():
+    print(f"  {ville}: moy={sum(sc)/len(sc):.1f}, max={max(sc)}")
+
+# ── CSV en mémoire ─────────────────────────────────────
+output = io.StringIO()
+writer = csv.DictWriter(output, fieldnames=["nom","score","ville"])
+writer.writeheader()
+writer.writerows(data)
+print("\nCSV généré:")
+print(output.getvalue()[:150], "...")</pre>
+      <div class="out"></div>
+    </div>
+  </div>
+  <div class="navbtns">
+    <button class="nbtn" onclick="prev()"><i class="fa fa-arrow-left"></i> Précédent</button>
+    <button class="nbtn primary" onclick="next()">Suivant <i class="fa fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- L7 -->
+<div class="lesson" id="l-7">
+  <div class="lh"><div class="lh-tag">🐍 Leçon 8 — Finale ⭐</div><h1>AsyncIO & HTTP</h1><p>Python asynchrone pour des applications réseau performantes.</p></div>
+  <div class="sec">
+    <h2>AsyncIO</h2>
+    <div class="cb">
+      <div class="cb-head"><span class="cb-lang">🐍 Python 3.12 <span class="docker-tag">Docker</span></span><div class="cb-btns"><button class="cbbtn run" onclick="runPy(this)">▶ Exécuter</button></div></div>
+      <pre>import asyncio, time
+
+# Coroutines async
+async def tache(nom, duree):
+    print(f"  → {nom} démarre")
+    await asyncio.sleep(duree)  # non-bloquant
+    print(f"  ← {nom} terminé ({duree}s)")
+    return f"{nom}: OK"
+
+async def main():
+    print("=== Séquentiel (lent) ===")
+    debut = time.perf_counter()
+    r1 = await tache("DB", 0.1)
+    r2 = await tache("API", 0.1)
+    print(f"Durée: {(time.perf_counter()-debut)*1000:.0f}ms\n")
+
+    print("=== Parallèle (rapide) ===")
+    debut = time.perf_counter()
+    resultats = await asyncio.gather(
+        tache("DB",    0.1),
+        tache("API",   0.1),
+        tache("Cache", 0.05),
+    )
+    print(f"Durée: {(time.perf_counter()-debut)*1000:.0f}ms")
+    print("Résultats:", resultats)
+
+    # Timeout
+    try:
+        result = await asyncio.wait_for(tache("Lente", 5), timeout=0.2)
+    except asyncio.TimeoutError:
+        print("\n⏱ Timeout déclenché (0.2s)")
+
+asyncio.run(main())</pre>
+      <div class="out"></div>
+    </div>
+    <div class="box tip"><strong>🎉 Félicitations !</strong>Vous avez terminé le parcours Python Avancé ! Lancez Docker (<code>docker-compose up -d</code>) et cliquez Exécuter pour voir ce code tourner dans son container Python 3.12 isolé.</div>
+  </div>
+  <div class="navbtns">
+    <button class="nbtn" onclick="prev()"><i class="fa fa-arrow-left"></i> Précédent</button>
+    <a href="learning.html" class="nbtn primary"><i class="fa fa-graduation-cap"></i> Catalogue</a>
+    <a href="index.html" class="nbtn"><i class="fa fa-code"></i> IDE Python</a>
+  </div>
+</div>
+
+</div></div>
+<script>
+const API = 'http://localhost:3000/api';
+let cur = 0; const N = 8;
+function go(n){document.querySelectorAll('.lesson').forEach(l=>l.classList.remove('active'));document.querySelectorAll('.sb-item').forEach(s=>s.classList.remove('active'));document.getElementById(`l-${n}`).classList.add('active');document.getElementById(`si-${n}`).classList.add('active');cur=n;const p=Math.round((n+1)/N*100);document.getElementById('prog').style.width=p+'%';document.getElementById('prog-lbl').textContent=`Leçon ${n+1} / ${N} — ${p}% — Code exécuté dans Docker 🐳`;window.scrollTo({top:0,behavior:'smooth'});}
+function next(){const si=document.getElementById(`si-${cur}`);si.classList.add('done');si.querySelector('.dot').style.background='var(--accent)';if(cur<N-1)go(cur+1);}
+function prev(){if(cur>0)go(cur-1);}
+async function runPy(btn){const block=btn.closest('.cb');const code=block.querySelector('pre').textContent;const out=block.querySelector('.out');out.innerHTML='<span class="o-info">🐳 Exécution Python via Docker...</span>';out.classList.add('show');try{const r=await fetch(API+'/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,language:'python'}),signal:AbortSignal.timeout(15000)});const d=await r.json();out.innerHTML=[...(d.output||[]).map(l=>`<div class="o-ok">${esc(l)}</div>`),...(d.errors||[]).map(l=>`<div class="o-err">${esc(l)}</div>`)].join('')||'<span class="o-info">✓ (pas de sortie)</span>';out.innerHTML+=`<div class="o-info" style="opacity:.4;font-size:10px;margin-top:4px">⏱ ${d.duration||'?'} | ${d.language||'python'}</div>`;}catch(e){out.innerHTML=`<div class="o-err">⚠ ${esc(e.message)}</div><div class="o-info">Démarrez le serveur: node server.js</div>`;}}
+function copyCode(btn){navigator.clipboard.writeText(btn.closest('.cb').querySelector('pre').textContent).then(()=>{btn.textContent='✓ Copié';setTimeout(()=>btn.textContent='Copier',2000);});}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+</script>
+</body>
+</html>

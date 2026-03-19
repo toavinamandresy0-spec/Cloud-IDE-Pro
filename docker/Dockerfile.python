@@ -1,0 +1,9 @@
+FROM docker.io/library/python:3.12-alpine
+RUN addgroup -S runner && adduser -S runner -G runner
+WORKDIR /app
+COPY runner.py ./
+RUN chown runner:runner /app
+USER runner
+ENV LANG_NAME=python PORT=4001 EXEC=python3 EXT=.py TIMEOUT=10
+EXPOSE 4001
+CMD ["python3", "runner.py"]
